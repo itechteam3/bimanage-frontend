@@ -123,6 +123,8 @@ export interface StoreProduct {
   isAvailable: boolean;
   isFeatured?: boolean;
   inventoryProduct?: string | null;
+  /** Where the product is sold (backend #123; filled in for older products). */
+  channels?: import("./channels").ProductChannelSettings;
   totalSold: number;
   totalViews: number;
   createdAt: string;

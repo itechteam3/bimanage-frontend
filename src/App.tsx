@@ -195,6 +195,11 @@ const SyncInventoryPage = shop("SyncInventoryPage");
 const StoreAnalyticsPage = shop("StoreAnalyticsPage");
 const StoreOrdersPage = shop("StoreOrdersPage");
 const StoreOrderDetailPage = shop("StoreOrderDetailPage");
+const StoreChannelSetupPage = shop("StoreChannelSetupPage");
+const RetailStorefrontSettingsPage = shop("RetailStorefrontSettingsPage");
+const WholesaleStorefrontSettingsPage = shop("WholesaleStorefrontSettingsPage");
+const ProductChannelVisibilityPage = shop("ProductChannelVisibilityPage");
+const ProductChannelDetailsPage = shop("ProductChannelDetailsPage");
 // Public storefront (08.11–08.20): its own chunk, no sign-in.
 const front = (name: keyof typeof import("@/pages/storefront/index")) => lazy(() => import("@/pages/storefront/index").then((m) => ({ default: m[name] })));
 const StorefrontLayout = front("StorefrontLayout");
@@ -461,6 +466,11 @@ export const routes = [
               { path: "/store/products/new", element: <StoreProductFormPage />, handle: { section: "Online Store", back: back("/store/products", SCREENS.store) } },
               { path: "/store/products/bulk", element: <BulkUploadPage />, handle: { section: "Online Store", back: back("/store/products", SCREENS.store) } },
               { path: "/store/products/sync", element: <SyncInventoryPage />, handle: { section: "Online Store", back: back("/store/products", SCREENS.store) } },
+              { path: "/store/products/channels", element: <ProductChannelVisibilityPage />, handle: { section: "Online Store", back: back("/store/products", SCREENS.store) } },
+              { path: "/store/products/:id/channels", element: <ProductChannelDetailsPage />, handle: { section: "Online Store", back: back("/store/products/channels", SCREENS.store) } },
+              { path: "/store/channels", element: <StoreChannelSetupPage />, handle: { section: "Online Store", back: back("/store", SCREENS.store) } },
+              { path: "/store/channels/retail", element: <RetailStorefrontSettingsPage />, handle: { section: "Online Store", back: back("/store/channels", SCREENS.store) } },
+              { path: "/store/channels/wholesale", element: <WholesaleStorefrontSettingsPage />, handle: { section: "Online Store", back: back("/store/channels", SCREENS.store) } },
               { path: "/store/products/:id", element: <StoreProductDetailPage />, handle: { section: "Online Store", back: back("/store/products", SCREENS.store) } },
               { path: "/store/products/:id/edit", element: <StoreProductFormPage key="edit" />, handle: { section: "Online Store", back: back("/store/products/:id", SCREENS.store) } },
               { path: "/store/orders", element: <StoreOrdersPage />, handle: { section: "Online Store", back: back("/store", SCREENS.store) } },
