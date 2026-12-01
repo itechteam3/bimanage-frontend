@@ -4,7 +4,7 @@ import { useLocation } from "react-router-dom";
 import { IconX } from "@tabler/icons-react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { place, resolveTarget, shouldAutoStart, tourFor, type Placement, type Tour, type TourStep } from "@/lib/tours/tours";
+import { place, resolveTarget, shouldAutoStart, tourFor, tourMatches, type Placement, type Tour, type TourStep } from "@/lib/tours/tours";
 import { useResetTours, useSaveTour, useTourState } from "@/lib/tours/api";
 import "./tour.css";
 
@@ -63,7 +63,7 @@ export function TourProvider({ children, enabled = true }: { children: ReactNode
   const autoTried = useRef<string | null>(null);
 
   // A page change ends a running tour without saving it (it comes back next visit).
-  useEffect(() => setRun((r) => (r && !r.tour.paths.includes(pathname.replace(/\/+$/, "")) ? null : r)), [pathname]);
+  useEffect(() => setRun((r) => (r && !tourMatches(r.tour, pathname) ? null : r)), [pathname]);
 
   /** The steps whose targets are on the page, or null when the page didn't render (error, empty). */
   const prepare = useCallback(async (tour: Tour, signal: { cancelled: boolean }) => {

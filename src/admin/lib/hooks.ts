@@ -11,6 +11,9 @@ import type {
   Capability,
   DisputeDetail,
   DisputeRow,
+  LaunchCounts,
+  LaunchDetail,
+  LaunchRow,
   Overview,
   Paged,
   ServiceRequest,
@@ -70,6 +73,12 @@ export const useAssignees = () => useQuery({ queryKey: k("assignees"), queryFn: 
 export const useServiceRequests = (q: Query) =>
   useQuery({ queryKey: k("service-requests", q), queryFn: () => adminApi<Paged & { requests: ServiceRequest[] }>("/support/admin/service-requests", { query: q }), placeholderData: keepPreviousData });
 export const useServiceRequest = (id: string) => useQuery({ queryKey: k("service-request", id), queryFn: () => adminApi<ServiceRequest>(`/admin/support/service-requests/${id}`) });
+
+// ── Launch services (Start a Business) ─────────────────────────────────────
+export const useLaunchRequests = (q: Query) =>
+  useQuery({ queryKey: k("launch-requests", q), queryFn: () => adminApi<Paged & { requests: LaunchRow[]; counts: LaunchCounts }>("/admin/services/requests", { query: q }), placeholderData: keepPreviousData });
+export const useLaunchRequest = (id: string) => useQuery({ queryKey: k("launch-request", id), queryFn: () => adminApi<LaunchDetail>(`/admin/services/requests/${id}`) });
+export const useLaunchSettings = () => useQuery({ queryKey: k("launch-settings"), queryFn: () => adminApi<{ cacEnabled: boolean }>("/admin/services/settings") });
 
 // ── Announcements ──────────────────────────────────────────────────────────
 export const useAnnouncements = (q: Query) =>

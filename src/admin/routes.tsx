@@ -32,6 +32,9 @@ const support = () => import("./pages/SupportPages");
 const SupportPage = page(support, "SupportPage");
 const TicketDetailPage = page(support, "TicketDetailPage");
 const ServiceRequestDetailPage = page(support, "ServiceRequestDetailPage");
+const launch = () => import("./pages/LaunchServicesPages");
+const LaunchQueuePage = page(launch, "LaunchQueuePage");
+const LaunchRequestPage = page(launch, "LaunchRequestPage");
 const AnnouncementsPage = page(() => import("./pages/AnnouncementsPages"), "AnnouncementsPage");
 const AnnouncementEditorPage = page(() => import("./pages/AnnouncementsPages"), "AnnouncementEditorPage");
 const AnalyticsPage = page(() => import("./pages/AnalyticsPage"), "AnalyticsPage");
@@ -86,6 +89,8 @@ export const adminRoutes: RouteObject[] = [
       { path: "support/tickets/:id", element: gate("support.manage", <TicketDetailPage />), handle: { section: "Support" } },
       { path: "support/service-requests", element: <Navigate to="/admin/support/tickets?tab=requests" replace /> },
       { path: "support/service-requests/:id", element: gate("support.manage", <ServiceRequestDetailPage />), handle: { section: "Support" } },
+      { path: "services/requests", element: gate("support.manage", <LaunchQueuePage />), handle: { section: "Launch services" } },
+      { path: "services/requests/:id", element: gate("support.manage", <LaunchRequestPage />), handle: { section: "Launch services" } },
       { path: "announcements", element: gate("announcements.send", <AnnouncementsPage />), handle: { section: "Announcements" } },
       { path: "announcements/new", element: gate("announcements.send", <AnnouncementEditorPage />), handle: { section: "Announcements" } },
       { path: "announcements/:id", element: gate("announcements.send", <AnnouncementEditorPage key="edit" />), handle: { section: "Announcements" } },

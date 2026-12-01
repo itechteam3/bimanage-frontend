@@ -35,6 +35,8 @@ const IDS = [
   [/^\/admin\/support\/tickets\//, { id: "t1" }],
   [/^\/admin\/support\/service-requests\//, { id: "s1" }],
   [/^\/admin\/announcements\//, { id: "n1" }],
+  [/^\/services\/requests\//, { id: "sr1" }],
+  [/^\/admin\/services\/requests\//, { id: "sr1" }],
 ];
 
 // Signed-out screens (guest-only pages redirect when signed in).

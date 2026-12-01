@@ -261,6 +261,9 @@ Object.assign(routes, BSN_ROUTES);
 const { ADMIN_ROUTES } = await import("./fixtures/admin.mjs");
 const { P13_ROUTES } = await import("./fixtures/account.mjs");
 Object.assign(routes, P13_ROUTES, ADMIN_ROUTES);
+// Start a Business (BiTechTeam launch services)
+const { SERVICES_ROUTES } = await import("./fixtures/services.mjs");
+Object.assign(routes, SERVICES_ROUTES);
 routes["GET /api/business-profile"] = { ...routes["GET /api/business-profile"], owner: { name: "Samuel Adebayo" }, store: { name: "Dior Factory", slug: "diorfactory", url: "diorfactory.bimanage.com", customDomain: null, published: true }, completeness: { completed: 6, total: 8, percent: 75, missing: ["logo", "businessDescription"] } };
 routes["GET /api/subscriptions/current"] = { ...routes["GET /api/subscriptions/current"], features: { ...(routes["GET /api/subscriptions/current"].features||{}), analytics: true, orders: true, invoices: true } };
 // Customers (09.01–09.03).
