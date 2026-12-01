@@ -272,7 +272,7 @@ function ApplyFormView({ previous }: { previous: MyWholesalerProfile | null }) {
               ["Auto approval", "High scores with a valid CAC number and document"],
               ["Manual review", "Incomplete details or a low score"],
               ["Profile fields", "Business identity and contact"],
-              ["Application status", score?.autoApprove ? "Ready for automatic approval" : "Will be reviewed by BiTechTeam"],
+              ["Application status", score?.autoApprove ? "Ready for automatic approval" : "Will be reviewed by the BiManage team"],
             ]}
           />
           <ScoreBreakdown score={score?.profileScore} parts={score?.breakdown} reasons={score?.reviewReasons} />
@@ -320,11 +320,11 @@ function ScoreBreakdown({ score, parts, reasons, title = "Live profile score" }:
 
 const APP_STATUS = { pending: "In review", verified: "Approved", rejected: "Not approved" } as const;
 
-/** BiTechTeam asked for more information: what they need. */
+/** the BiManage team asked for more information: what they need. */
 function InfoRequestNote({ request }: { request: NonNullable<MyWholesalerProfile["infoRequest"]> }) {
   return (
     <section role="status" className="break-words rounded-xl bg-surface-tint-warm px-5 py-4 text-body-lg text-ink-strong">
-      <p className="font-semibold">BiTechTeam needs a little more information</p>
+      <p className="font-semibold">The BiManage team needs a little more information</p>
       {request.message && <p className="mt-1">{request.message}</p>}
       {request.items.length > 0 && (
         <ul className="mt-2 list-disc pl-5 text-body-sm">
@@ -370,7 +370,7 @@ export function ApplicationPage() {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <section className="min-w-0 rounded-2xl border border-line-card bg-surface-card p-5 shadow-card lg:p-10">
           <h2 className="text-title-md text-ink-strong lg:text-page-title">{card}</h2>
-          <p className="mt-3 text-body-lg text-ink-muted">{a.status === "pending" ? "We are checking your business profile and supporting information." : a.status === "verified" ? "Add wholesale listings to start taking orders." : "BiTechTeam reviewed your details and couldn't approve them yet."}</p>
+          <p className="mt-3 text-body-lg text-ink-muted">{a.status === "pending" ? "We are checking your business profile and supporting information." : a.status === "verified" ? "Add wholesale listings to start taking orders." : "The BiManage team reviewed your details and couldn't approve them yet."}</p>
           <div className="mt-5">
             <SummaryRows
               rows={[
@@ -386,7 +386,7 @@ export function ApplicationPage() {
           <div className="mt-4 rounded-xl bg-surface-tint-blue px-4 py-4">
             <p className="text-caption font-semibold uppercase text-ink-brand">Verification rule</p>
             <p className="mt-2 text-body-lg text-ink-strong">High scores with a valid CAC number and a verification document can be approved automatically.</p>
-            <p className="mt-1 text-body-sm text-ink-muted">Incomplete or failed checks are verified by BiTechTeam.</p>
+            <p className="mt-1 text-body-sm text-ink-muted">Incomplete or failed checks are verified by the BiManage team.</p>
           </div>
         </section>
         <ScoreBreakdown title="Profile score" score={a.profileScore} parts={a.breakdown} />

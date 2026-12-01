@@ -131,7 +131,7 @@ describe("what each role sees", () => {
     await screen.findByRole("heading", { name: "Platform overview" });
     const nav = screen.getAllByRole("navigation", { name: "Admin" })[0]!;
     expect(within(nav).getAllByRole("link").map((l) => l.textContent?.trim())).toEqual(["Overview", "Supplier KYC", "Analytics"]);
-    expect(screen.queryByText("BiTechTeam revenue (live)")).not.toBeInTheDocument();
+    expect(screen.queryByText("BiManage revenue (live)")).not.toBeInTheDocument();
     expect((await screen.findAllByText(/Supplier verification · 3/)).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Overdue support tickets/)).not.toBeInTheDocument();
   });
@@ -139,7 +139,7 @@ describe("what each role sees", () => {
   it("a superadmin sees revenue, with test money labelled and kept apart", async () => {
     signedInAs("superadmin");
     renderApp("/admin");
-    expect(await screen.findByText("BiTechTeam revenue (live)")).toBeInTheDocument();
+    expect(await screen.findByText("BiManage revenue (live)")).toBeInTheDocument();
     expect(screen.getByText("₦8,600")).toBeInTheDocument();
     expect(screen.getByText(/Test payments \(not real money\): ₦10,500 in fees/)).toBeInTheDocument();
   });
@@ -395,7 +395,7 @@ describe("admin invites", () => {
 
   it("inviting sends no password; a pending invite can be resent or expired", async () => {
     signedInAs("superadmin");
-    fb.handlers["GET /admin/admins"] = () => [200, [{ _id: "a2", name: "Sola", email: "sola@x.com", role: "support", roleLabel: "Support agent", isActive: true, twoFactorEnabled: false, lastLogin: null, createdAt: "2026-11-14T08:00:00Z", invite: { status: "pending", expiresAt: "2026-11-16T08:00:00Z", sentAt: "2026-11-14T08:00:00Z", invitedBy: "BiTechTeam (b@x.com)", acceptedAt: null } }]];
+    fb.handlers["GET /admin/admins"] = () => [200, [{ _id: "a2", name: "Sola", email: "sola@x.com", role: "support", roleLabel: "Support agent", isActive: true, twoFactorEnabled: false, lastLogin: null, createdAt: "2026-11-14T08:00:00Z", invite: { status: "pending", expiresAt: "2026-11-16T08:00:00Z", sentAt: "2026-11-14T08:00:00Z", invitedBy: "The BiManage team (b@x.com)", acceptedAt: null } }]];
     fb.handlers["POST /admin/admins"] = () => [201, { message: "Invite sent to kemi@x.com. The link works for 48 hours." }];
     fb.handlers["POST /admin/admins/a2/invite/resend"] = () => [200, { message: "New invite sent to sola@x.com. The old link no longer works." }];
     const user = userEvent.setup();

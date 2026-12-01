@@ -189,7 +189,7 @@ export interface DomainState {
   verified: boolean;
   verifiedAt: string | null;
   status: "none" | "awaiting_dns" | "verified";
-  /** BiTechTeam adds the domain to the Vercel project (absent on older servers). */
+  /** the BiManage team adds the domain to the Vercel project (absent on older servers). */
   hosting?: "none" | "pending" | "added";
   hostingAddedAt?: string | null;
   ssl: string | null;

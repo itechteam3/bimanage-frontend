@@ -536,7 +536,7 @@ function ConfirmDelivery({ d }: { d: OrderDetail }) {
             {d.order.status === "completed" || d.escrow.status === "released"
               ? "Delivery is already confirmed for this order."
               : d.dispute
-                ? "This order has an open dispute. BiTechTeam will decide where the money goes."
+                ? "This order has an open dispute. The BiManage team will decide where the money goes."
                 : d.order.isPaid && ["shipped", "delivered"].includes(d.order.status)
                   ? "Only the business owner or an admin can confirm delivery, because it releases the payment."
                   : "You can confirm delivery once the supplier has shipped the order."}
@@ -727,7 +727,7 @@ function DisputeForm({ d }: { d: OrderDetail }) {
             ["Protection", "Escrow held during review"],
             ["Possible decisions", "Full refund • Partial refund • Supplier paid"],
           ]}
-          callout={{ title: "Order evidence", body: "Keep order updates, delivery details and messages together. BiTechTeam reviews both sides." }}
+          callout={{ title: "Order evidence", body: "Keep order updates, delivery details and messages together. The BiManage team reviews both sides." }}
         />
       </div>
     </div>
@@ -767,7 +767,7 @@ export function MyDisputesPage() {
     <div className="flex flex-col gap-6">
       <Heading title="Order disputes" subtitle="Problems you reported on wholesale orders." />
       <BsnTabs />
-      <Intro>Escrow stays frozen while BiTechTeam reviews a dispute.</Intro>
+      <Intro>Escrow stays frozen while the BiManage team reviews a dispute.</Intro>
       <Panel>
         {list.isLoading ? (
           <Loading label="Loading disputes…" />
@@ -787,7 +787,7 @@ export function SellerDisputesPage() {
   const list = useVendorDisputes();
   return (
     <div className="flex flex-col gap-6">
-      <Heading title="Disputes on your orders" subtitle="Reply with your side and evidence before BiTechTeam decides." />
+      <Heading title="Disputes on your orders" subtitle="Reply with your side and evidence before the BiManage team decides." />
       <SellTabs />
       <Intro>The payment stays held until each dispute is resolved.</Intro>
       <Panel>
@@ -848,7 +848,7 @@ function DisputeView({ x }: { x: DisputeDetail }) {
       <Intro>Both businesses can send proof before BiManage's decision.</Intro>
       {created && (
         <p role="status" className="flex items-center gap-2 rounded-xl bg-success-bg px-5 py-3 text-body-sm text-success">
-          <IconCircleCheck aria-hidden="true" className="size-5 shrink-0" /> Dispute opened. The payment stays held until BiTechTeam reviews it, usually within 48 hours.
+          <IconCircleCheck aria-hidden="true" className="size-5 shrink-0" /> Dispute opened. The payment stays held until the BiManage team reviews it, usually within 48 hours.
         </p>
       )}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,2.3fr)_minmax(0,1fr)]">
@@ -866,7 +866,7 @@ function DisputeView({ x }: { x: DisputeDetail }) {
                   cells: [
                     "Outcome",
                     outcome === "refund" ? "Full refund to the buyer" : outcome === "partial" ? `Partial refund${x.escrow?.refundAmount ? ` of ${naira(x.escrow.refundAmount)}` : ""}` : outcome === "release" ? "Paid to the supplier" : "Not decided",
-                    "BiTechTeam review",
+                    "The BiManage team review",
                     open ? "Review" : "Decided",
                   ],
                 },
@@ -986,7 +986,7 @@ function Replies({ x }: { x: DisputeDetail }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const mine = x.role === "seller" ? "vendor" : "client";
-  const who = (by: string) => (by === mine ? "You" : by === "admin" ? "BiTechTeam" : by === "vendor" ? "Supplier" : "Buyer");
+  const who = (by: string) => (by === mine ? "You" : by === "admin" ? "BiManage team" : by === "vendor" ? "Supplier" : "Buyer");
 
   const send = async (e: FormEvent) => {
     e.preventDefault();
@@ -1003,7 +1003,7 @@ function Replies({ x }: { x: DisputeDetail }) {
   };
 
   return (
-    <Panel title="Responses" subtitle={open ? "Both sides can reply until BiTechTeam decides." : "This dispute is closed to new replies."}>
+    <Panel title="Responses" subtitle={open ? "Both sides can reply until the BiManage team decides." : "This dispute is closed to new replies."}>
       {(x.responses ?? []).length === 0 ? (
         <p className="text-body-sm text-ink-muted">No replies yet.</p>
       ) : (

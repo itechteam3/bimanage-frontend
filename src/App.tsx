@@ -173,7 +173,7 @@ const rev = (name: keyof typeof import("@/pages/reviews/index")) => lazy(() => i
 const PublicReviewsPage = rev("PublicReviewsPage");
 const WriteReviewPage = rev("WriteReviewPage");
 const ReviewSubmittedPage = rev("ReviewSubmittedPage");
-// Start a Business (BiTechTeam launch services): its own chunk.
+// Start a Business (The BiManage team launch services): its own chunk.
 const svc = (name: keyof typeof import("@/pages/services/ServicePages")) => lazy(() => import("@/pages/services/ServicePages").then((m) => ({ default: m[name] })));
 const LaunchHubPage = svc("LaunchHubPage");
 const SetupRequestPage = svc("SetupRequestPage");
@@ -525,7 +525,7 @@ export const routes = [
               { path: "/support/service-requests/new", element: <NewServiceRequestPage />, handle: { section: "Support", back: back("/support", SCREENS.support) } },
               { path: "/support/service-requests/:id", element: <ServiceRequestDetailPage />, handle: { section: "Support", back: back("/support", SCREENS.support) } },
               { path: "/support/*", element: <Navigate to="/support" replace /> },
-              // Start a Business: BiTechTeam launch services (CAC, custom domain, business set-up)
+              // Start a Business: The BiManage team launch services (CAC, custom domain, business set-up)
               { path: "/start-a-business", element: <LaunchHubPage />, handle: { section: "Start a Business" } },
               { path: "/start-a-business/setup", element: <SetupRequestPage />, handle: { section: "Start a Business", back: back("/start-a-business", SCREENS.launch) } },
               { path: "/start-a-business/cac", element: <CacOverviewPage />, handle: { section: "Start a Business", back: back("/start-a-business", SCREENS.launch) } },

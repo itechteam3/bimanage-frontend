@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { api } from "@/lib/api/client";
 import type { StatusTone } from "@/components/ui";
 
-// Help & support (Figma 12.05–12.17): tickets, BiTechTeam service requests
+// Help & support (Figma 12.05–12.17): tickets, the BiManage team service requests
 // and the public help centre (FAQs). Every query key starts with "support".
 
 import type { Attachment } from "@/lib/attachments";

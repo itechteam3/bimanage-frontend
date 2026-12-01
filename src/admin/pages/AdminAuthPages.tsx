@@ -64,7 +64,7 @@ export function AdminLoginPage() {
   };
   const field = fieldOf(error);
   return (
-    <AuthLayout panel="security" kicker="BiManage platform admin" title="Admin sign-in" subtitle="For the BiTechTeam team. Two-step sign-in is required." mobileSubtitle="Two-step sign-in is required.">
+    <AuthLayout panel="security" kicker="BiManage platform admin" title="Admin sign-in" subtitle="For the BiManage team. Two-step sign-in is required." mobileSubtitle="Two-step sign-in is required.">
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">
         {params.get("ended") && <AuthNote>Your admin session ended. Please sign in again.</AuthNote>}
         <Field label="Email address" required>
