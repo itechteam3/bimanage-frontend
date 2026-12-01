@@ -3,7 +3,8 @@ import { Link, NavLink, useNavigate, useParams, useSearchParams } from "react-ro
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { IconArrowRight, IconBook, IconCircleCheck, IconLifebuoy, IconPaperclip, IconSearch, IconSearchOff, IconThumbDown, IconThumbUp, IconTicket } from "@tabler/icons-react";
+import { IconArrowRight, IconBook, IconCircleCheck, IconLifebuoy, IconPaperclip, IconSearch, IconSearchOff, IconStar, IconStarFilled, IconThumbDown, IconThumbUp, IconTicket } from "@tabler/icons-react";
+import { FileHistory, type FileHistoryQuery } from "@/components/attachments/FileHistory";
 import { Button, ButtonLink, Dialog, EmptyState, Field, SelectInput, Status, TextArea, TextInput, ListSkeleton } from "@/components/ui";
 import { DetailRows, HelpPanel, IntroCard, PageTitle, Panel, TipList } from "@/components/page/Blocks";
 import { ErrorNote } from "@/components/feedback/ErrorNote";
@@ -32,7 +33,11 @@ import {
   startLabel,
   ticketStatus,
   useCloseTicket,
+  useConfirmTicket,
   useCreateServiceRequest,
+  useRateTicket,
+  useReopenTicket,
+  useTicketFiles,
   useCreateTicket,
   useFaq,
   useFaqs,
@@ -51,6 +56,7 @@ import {
   type TicketPriority,
   type TicketReply,
   type TicketSummary,
+  type TicketTimelineEntry,
 } from "@/lib/support/api";
 
 // Help & support (Figma 12.05–12.17): support centre, tickets, the help
@@ -524,10 +530,12 @@ function TicketDetail({ t, created }: { t: Ticket; created: boolean }) {
               ))}
             </ol>
           </Panel>
+          {t.timeline && t.timeline.length > 0 && <TicketTimeline entries={t.timeline} />}
           <ReplyBox t={t} done={done} />
           <ErrorNote error={close.error} fallback="We couldn't close this ticket. Please try again." />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
+          {t.actions && (t.actions.canConfirm || t.actions.canRate || t.actions.canReopen || t.rating) && <ResolutionFeedback t={t} />}
           <Panel tone="pale" title="Ticket details">
             <DetailRows
               rows={[
@@ -544,6 +552,7 @@ function TicketDetail({ t, created }: { t: Ticket; created: boolean }) {
               All my tickets
             </ButtonLink>
           </Panel>
+          <TicketFiles id={t._id} />
           {issueContextRows(t.meta?.issueContext).length > 0 && (
             <Panel tone="pale" title="Technical details" subtitle="Sent with your report so support can see where it happened.">
               {/* Stacked (label above value): page addresses and browser strings are long and unbroken, so a two-column row squeezes them into a sliver in the narrow side column. */}
@@ -576,6 +585,196 @@ function TicketDetail({ t, created }: { t: Ticket; created: boolean }) {
         }
       />
     </div>
+  );
+}
+
+// ── Ticket resolution & feedback (Figma 26 Nov) ──────────────────────────
+
+const TIMELINE_DOT: Record<string, string> = {
+  resolved: "bg-success",
+  confirmed: "bg-success",
+  reopened: "bg-warning",
+  rated: "bg-ink-brand",
+};
+
+function TicketTimeline({ entries }: { entries: TicketTimelineEntry[] }) {
+  return (
+    <Panel title="Timeline" subtitle="Everything that happened on this ticket.">
+      <ol className="flex flex-col" aria-label="Ticket timeline">
+        {entries.map((e, i) => (
+          <li key={`${e.type}-${e.at}-${i}`} className="grid grid-cols-[1rem_minmax(0,1fr)] gap-3 pb-4 last:pb-0">
+            <span aria-hidden="true" className="relative flex justify-center">
+              <span className={cn("mt-1.5 size-2.5 rounded-full", TIMELINE_DOT[e.type] ?? "bg-line-strong")} />
+              {i < entries.length - 1 && <span className="absolute top-5 -bottom-1 w-px bg-line-subtle" />}
+            </span>
+            <span className="min-w-0">
+              <span className="block font-semibold text-ink-strong">{e.title}</span>
+              <span className="block break-words text-body-sm text-ink-muted">
+                {dateTime(e.at)}
+                {e.detail ? ` · ${e.detail}` : ""}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </Panel>
+  );
+}
+
+function Stars({ value, onChange, disabled }: { value: number; onChange: (n: number) => void; disabled?: boolean }) {
+  return (
+    <div role="radiogroup" aria-label="Rate your experience" className="flex flex-wrap gap-1">
+      {[1, 2, 3, 4, 5].map((n) => {
+        const on = n <= value;
+        const Icon = on ? IconStarFilled : IconStar;
+        return (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={value === n}
+            aria-label={`${n} star${n === 1 ? "" : "s"}`}
+            disabled={disabled}
+            onClick={() => onChange(n)}
+            className={cn("grid size-11 place-items-center rounded-md", on ? "text-warning" : "text-ink-muted hover:text-ink-brand")}
+          >
+            <Icon aria-hidden="true" className="size-6" />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const RATING_WORDS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
+
+function ResolutionFeedback({ t }: { t: Ticket }) {
+  const actions = t.actions!;
+  const confirm = useConfirmTicket(t._id);
+  const rate = useRateTicket(t._id);
+  const reopen = useReopenTicket(t._id);
+  const [score, setScore] = useState(0);
+  const [comment, setComment] = useState("");
+  const [reopenOpen, setReopenOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [reasonError, setReasonError] = useState<string | undefined>();
+  const [done, setDone] = useState<string | null>(null);
+  const withComment = (n: number) => ({ score: n, ...(comment.trim() ? { comment: comment.trim() } : {}) });
+
+  const sendReopen = () => {
+    const text = reason.trim();
+    if (text.length < 5) {
+      setReasonError("Tell us what's still not working (at least 5 characters).");
+      return;
+    }
+    setReasonError(undefined);
+    reopen.mutate(
+      { reason: text },
+      {
+        onSuccess: (r) => {
+          setDone(r.message);
+          setReopenOpen(false);
+          setReason("");
+        },
+      }
+    );
+  };
+
+  return (
+    <Panel tone="pale" title="Resolution feedback">
+      <div className="flex flex-col gap-5">
+        <DetailRows rows={[["Resolution status", t.statusLabel ?? ticketStatus(t.status).label]]} />
+        {actions.canConfirm && (
+          <div className="flex flex-col gap-1">
+            <p className="font-semibold text-ink-strong">Was the issue fixed?</p>
+            <p className="text-body-sm text-ink-muted">Support marked this ticket resolved. Confirm to close it, or reopen it if it's still not working.</p>
+          </div>
+        )}
+        {t.rating ? (
+          <p className="flex items-start gap-2 text-body-sm text-ink-secondary">
+            <IconStarFilled aria-hidden="true" className="size-5 shrink-0 text-warning" />
+            <span className="min-w-0 break-words">
+              You rated this {t.rating.score} out of 5{t.rating.comment ? `: "${t.rating.comment}"` : "."}
+            </span>
+          </p>
+        ) : (
+          (actions.canRate || actions.canConfirm) && (
+            <div className="flex flex-col gap-2">
+              <p className="font-semibold text-ink-strong">Rate your experience</p>
+              <Stars value={score} onChange={setScore} disabled={confirm.isPending || rate.isPending} />
+              <p className="text-body-sm text-ink-muted" aria-live="polite">
+                {score ? `${score} out of 5: ${RATING_WORDS[score]}` : "Select a rating"}
+              </p>
+              {score > 0 && (
+                <Field label="Anything to add? (optional)">
+                  <TextArea rows={2} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} />
+                </Field>
+              )}
+            </div>
+          )
+        )}
+        <ErrorNote error={confirm.error || rate.error} fallback="We couldn't save that. Please try again." />
+        {done && (
+          <p role="status" className="text-body-sm text-success-ink">
+            {done}
+          </p>
+        )}
+        <div className="flex flex-col gap-2">
+          {actions.canConfirm && (
+            <Button loading={confirm.isPending} loadingText="Confirming…" onClick={() => confirm.mutate(score ? withComment(score) : {}, { onSuccess: (r) => setDone(r.message) })}>
+              Confirm resolution
+            </Button>
+          )}
+          {!actions.canConfirm && actions.canRate && !t.rating && (
+            <Button disabled={!score} loading={rate.isPending} loadingText="Sending…" onClick={() => score && rate.mutate(withComment(score), { onSuccess: (r) => setDone(r.message) })}>
+              Send rating
+            </Button>
+          )}
+          {actions.canReopen && (
+            <Button variant="outlined" onClick={() => setReopenOpen(true)}>
+              {actions.canConfirm ? "No, reopen ticket" : "Reopen ticket"}
+            </Button>
+          )}
+          {actions.canReopen && actions.reopenUntil && <p className="text-caption text-ink-muted">You can reopen this ticket until {shortDate(actions.reopenUntil)}.</p>}
+        </div>
+      </div>
+      <Dialog
+        open={reopenOpen}
+        onClose={() => setReopenOpen(false)}
+        title="Reopen this ticket?"
+        description="Tell support what's still not working. Your message is added to the ticket."
+        actions={
+          <>
+            <Button variant="outlined" onClick={() => setReopenOpen(false)}>
+              Cancel
+            </Button>
+            <Button loading={reopen.isPending} loadingText="Reopening…" onClick={sendReopen}>
+              Reopen ticket
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <Field label="What's still not working?" error={reasonError}>
+            <TextArea rows={4} maxLength={2000} value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+          <ErrorNote error={reopen.error} fallback="We couldn't reopen the ticket. Please try again." />
+        </div>
+      </Dialog>
+    </Panel>
+  );
+}
+
+function TicketFiles({ id }: { id: string }) {
+  const [query, setQuery] = useState<FileHistoryQuery>({ kind: "", q: "", page: 1 });
+  const files = useTicketFiles(id, query);
+  // Older servers (or tickets without files) show nothing here.
+  if (files.isError && !files.data) return null;
+  if (files.data && files.data.counts.all === 0 && !query.q && !query.kind) return null;
+  return (
+    <Panel tone="pale" title="Attachment history" subtitle="Every file shared on this ticket.">
+      <FileHistory data={files.data} isLoading={files.isLoading} error={files.error} onRetry={() => void files.refetch()} query={query} onQuery={setQuery} />
+    </Panel>
   );
 }
 

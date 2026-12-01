@@ -182,9 +182,9 @@ routes["GET /api/notifications"] = { notifications: [
   { _id: "n3", title: "Payout sent", message: "NGN 120,000 has been sent to Guaranty Trust Bank.", type: "payment", isRead: true, link: null, createdAt: P12NOW },
 ], total: 3, page: 1, totalPages: 1 };
 const P12ALL = { inApp: true, email: true };
-routes["GET /api/notifications/preferences"] = { preferences: { orders: P12ALL, inventory: P12ALL, messages: P12ALL, subscriptions: P12ALL, withdrawals: P12ALL }, mandatory: ["security", "payment"], categories: ["orders", "inventory", "messages", "subscriptions", "withdrawals"] };
+routes["GET /api/notifications/preferences"] = { preferences: { orders: P12ALL, inventory: P12ALL, messages: P12ALL, subscriptions: P12ALL, withdrawals: P12ALL }, mandatory: ["security", "payment"], categories: ["orders", "inventory", "messages", "subscriptions", "withdrawals"], quietHours: { enabled: true, start: "22:00", end: "07:00", timezone: "Africa/Lagos" }, quietNow: true, quietUntil: P12NOW };
 routes["GET /api/support/tickets"] = { tickets: [{ _id: "t1", ticketNumber: "TKT-00042", subject: "Withdrawal not received after three working days", category: "wallet", priority: "medium", status: "awaiting_reply", relatedReference: "WD-2026-0032", replyCount: 2, lastReplyAt: P12NOW, lastReplyBy: "admin", createdAt: P12NOW, updatedAt: P12NOW }], total: 1, page: 1, totalPages: 1 };
-routes["GET /api/support/tickets/t1"] = { _id: "t1", ticketNumber: "TKT-00042", subject: "Withdrawal not received after three working days", message: "My payout WD-2026-0032 hasn't arrived.", category: "wallet", priority: "medium", status: "awaiting_reply", relatedReference: "WD-2026-0032", contactEmail: "sam@x.com", attachments: [], replies: [{ _id: "r1", by: "admin", message: "Which bank account did you use? We're checking with Paystack.", attachments: [], createdAt: P12NOW }], createdAt: P12NOW, updatedAt: P12NOW, meta: { issueContext: { path: "/wallet/withdrawals?status=pending&page=2", screen: "Wallet", appVersion: "2026.11.16-a1b2c3d", userAgent: "Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.135 Mobile Safari/537.36", viewport: "390x844", timezone: "Africa/Lagos", occurredAt: P12NOW } } };
+routes["GET /api/support/tickets/t1"] = { _id: "t1", ticketNumber: "TKT-00042", subject: "Withdrawal not received after three working days", message: "My payout WD-2026-0032 hasn't arrived.", category: "wallet", priority: "medium", status: "resolved", relatedReference: "WD-2026-0032", contactEmail: "sam@x.com", attachments: [], replies: [{ _id: "r1", by: "admin", message: "Which bank account did you use? We're checking with Paystack.", attachments: [], createdAt: P12NOW }], createdAt: P12NOW, updatedAt: P12NOW, statusLabel: "Resolved, awaiting your confirmation", rating: null, actions: { canConfirm: true, canReopen: true, canRate: true, reopenUntil: null }, timeline: [{ at: P12NOW, type: "submitted", title: "Ticket submitted", detail: "Withdrawal not received after three working days" }, { at: P12NOW, type: "assigned", title: "Assigned to the support team", detail: "" }, { at: P12NOW, type: "support_reply", title: "Support replied", detail: "2 attachments" }, { at: P12NOW, type: "resolved", title: "Marked resolved by support", detail: "" }], meta: { issueContext: { path: "/wallet/withdrawals?status=pending&page=2", screen: "Wallet", appVersion: "2026.11.16-a1b2c3d", userAgent: "Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.135 Mobile Safari/537.36", viewport: "390x844", timezone: "Africa/Lagos", occurredAt: P12NOW } } };
 routes["POST /api/support/issues"] = { ticket: { _id: "t1", ticketNumber: "TKT-00042", subject: "Technical issue: The orders page went blank", status: "open" }, message: "Thanks — we've logged this as ticket TKT-00042. We'll reply in Support tickets." };
 routes["GET /api/support/service-requests"] = { requests: [], total: 0, page: 1, totalPages: 1 };
 routes["GET /api/support/faqs"] = [
@@ -347,3 +347,16 @@ http.createServer((req, res) => {
   res.writeHead(body ? 200 : 404, cors);
   res.end(JSON.stringify(body ?? { message: `no fixture for ${key}` }));
 }).listen(port, () => console.log(`mock api on ${port}`));
+
+// Attachment history (backend #131).
+const P3FILES = {
+  files: [
+    { url: "https://res.cloudinary.com/demo/raw/upload/bimanage/attachments/paystack-transfer-receipt-WD-2026-0032-final-version.pdf", name: "paystack-transfer-receipt-WD-2026-0032-final-version.pdf", type: "application/pdf", size: 184320, kind: "pdf", sharedAt: P12NOW, sharedBy: { name: "BiManage support", mine: false } },
+    { url: "https://res.cloudinary.com/demo/image/upload/bimanage/attachments/bank-statement.png", name: "bank-statement.png", type: "image/png", size: 2048000, kind: "image", sharedAt: P12NOW, sharedBy: { name: "Samuel Adebayo", mine: true } },
+    { url: "https://res.cloudinary.com/demo/raw/upload/bimanage/attachments/stock-list.xlsx", name: "stock-list.xlsx", type: "", size: 40960, kind: "spreadsheet", sharedAt: P12NOW, sharedBy: { name: "Apex Agro Supplies Limited Nigeria", mine: false } },
+  ],
+  total: 3, page: 1, totalPages: 1,
+  counts: { all: 3, image: 1, pdf: 1, document: 0, spreadsheet: 1, other: 0 },
+};
+routes["GET /api/support/tickets/t1/attachments"] = P3FILES;
+routes["GET /api/messages/conversations/c1/attachments"] = { ...P3FILES, retention: "Messages and their files are kept for 6 months, then removed." };

@@ -19,6 +19,22 @@ export interface AppNotification {
 
 export type PreferenceCategory = "orders" | "inventory" | "messages" | "tasks" | "subscriptions" | "withdrawals" | "announcements";
 export type Preferences = Record<PreferenceCategory, { inApp: boolean; email: boolean }>;
+/** Quiet hours (backend #130): a daily pause; payment and security alerts always come through. */
+export interface QuietHours {
+  enabled: boolean;
+  start: string;
+  end: string;
+  timezone: string;
+}
+export interface PreferencesResponse {
+  preferences: Preferences;
+  mandatory: string[];
+  categories: PreferenceCategory[];
+  /** Older servers leave these out. */
+  quietHours?: QuietHours;
+  quietNow?: boolean;
+  quietUntil?: string | null;
+}
 
 export const notificationKeys = {
   all: ["notifications"] as const,
@@ -38,7 +54,7 @@ export const useNotifications = (filter: string, page: number) =>
 export const useNotificationSummary = () => useQuery({ queryKey: notificationKeys.summary, queryFn: () => api<{ all: number; unread: number; orders: number; lowStock: number }>("/notifications/summary") });
 
 export const usePreferences = () =>
-  useQuery({ queryKey: notificationKeys.preferences, queryFn: () => api<{ preferences: Preferences; mandatory: string[]; categories: PreferenceCategory[] }>("/notifications/preferences") });
+  useQuery({ queryKey: notificationKeys.preferences, queryFn: () => api<PreferencesResponse>("/notifications/preferences") });
 
 function useNotifMutation<V, R>(fn: (v: V) => Promise<R>) {
   const qc = useQueryClient();
@@ -60,6 +76,13 @@ export const useSavePreferences = () => {
   return useMutation({
     mutationFn: (v: Partial<Preferences>) => api<{ preferences: Preferences }>("/notifications/preferences", { method: "PUT", body: v }),
     onSuccess: (r) => qc.setQueryData(notificationKeys.preferences, (old: object | undefined) => ({ ...(old ?? {}), preferences: r.preferences })),
+  });
+};
+export const useSaveQuietHours = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (quietHours: Partial<QuietHours>) => api<PreferencesResponse>("/notifications/preferences", { method: "PUT", body: { quietHours } }),
+    onSuccess: (r) => qc.setQueryData(notificationKeys.preferences, (old: object | undefined) => ({ ...(old ?? {}), ...r })),
   });
 };
 export const exportNotifications = (filter: string) => apiDownload("/notifications/export", { query: filter !== "all" ? { filter } : {} });
