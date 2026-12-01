@@ -99,7 +99,7 @@ describe("10.03 / 10.04 wholesaler application", () => {
     const user = userEvent.setup();
     const router = renderApp("/bisupplynet/sell");
     await waitFor(() => expect(router.state.location.pathname).toBe("/bisupplynet/sell/apply"));
-    expect(await screen.findByRole("heading", { name: "Apply as a wholesaler" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Apply as a supplier" })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText("Profile trust score")).toHaveValue("10%"));
 
     await user.type(screen.getByLabelText(/registered business name/i), "Apex Agro Supplies Ltd");
@@ -116,7 +116,7 @@ describe("10.03 / 10.04 wholesaler application", () => {
     await user.type(screen.getByLabelText(/email address/i), "trade@apexagro.ng");
     await user.type(screen.getByLabelText(/business phone/i), "0803 123 4567");
     await user.type(screen.getByLabelText(/usual minimum order/i), "10");
-    await user.click(screen.getByRole("button", { name: "Submit application" }));
+    await user.click(screen.getByRole("button", { name: "Submit supplier application" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/bisupplynet/sell/application"));
     expect(last("POST /bisupplynet/apply")?.body).toMatchObject({
@@ -143,9 +143,9 @@ describe("10.03 / 10.04 wholesaler application", () => {
     expect(await screen.findByRole("heading", { name: "Application not approved" })).toBeInTheDocument();
     expect(screen.getAllByText("The CAC document was unreadable.").length).toBeGreaterThan(0);
     await user.click(screen.getByRole("link", { name: "Apply again" }));
-    expect(await screen.findByRole("heading", { name: "Apply again as a wholesaler" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Apply again as a supplier" })).toBeInTheDocument();
     expect(screen.getByLabelText(/registered business name/i)).toHaveValue("Apex Agro Supplies Ltd");
-    await user.click(screen.getByRole("button", { name: "Submit application" }));
+    await user.click(screen.getByRole("button", { name: "Submit supplier application" }));
     await waitFor(() => expect(last("POST /bisupplynet/apply")?.body).toMatchObject({ businessName: "Apex Agro Supplies Ltd", phone: "+2348031234567" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/bisupplynet/sell/application"));
   });
@@ -159,7 +159,7 @@ describe("10.03 / 10.04 wholesaler application", () => {
     expect(await screen.findByRole("heading", { name: "Update your application" })).toBeInTheDocument();
     expect(screen.getByText("Please upload a clear CAC certificate.")).toBeInTheDocument();
     expect(screen.getByText("CAC certificate (clear photo or PDF)")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Submit application" }));
+    await user.click(screen.getByRole("button", { name: "Submit supplier application" }));
     await waitFor(() => expect(last("POST /bisupplynet/apply")?.body).toMatchObject({ businessName: "Apex Agro Supplies Ltd" }));
   });
 });

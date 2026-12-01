@@ -333,6 +333,68 @@ export const TOURS: Tour[] = [
     ],
   },
   {
+    id: "bisupplynet-supplier-workspace",
+    // /bisupplynet/sell sends verified suppliers here (Figma "Supplier workspace").
+    paths: ["/bisupplynet/sell/earnings"],
+    name: "Supplier workspace",
+    version: 1,
+    steps: [
+      { title: "Your supplier workspace", body: "Your trust score, orders, money held for buyers and payouts, in one place." },
+      { target: { label: "Trust score" }, title: "Trust score", body: "Buyers see this. Fast fulfilment and good reviews raise it; unfulfilled orders lower it." },
+      { target: { label: "Escrow held" }, title: "Money held safely", body: "A buyer's payment is held until they confirm delivery, then it's released to you." },
+      { target: { heading: "Recent supplier activity" }, title: "Recent activity", body: "Paid orders and where each payment is. Open one to see the order." },
+      { target: { text: "Manage supplier orders" }, title: "Manage your orders", body: "Update fulfilment within 48 hours of payment to keep your trust score healthy." },
+      HELP,
+    ],
+  },
+  {
+    id: "bisupplynet-supplier-apply",
+    paths: ["/bisupplynet/sell/apply"],
+    name: "Apply as a supplier",
+    version: 1,
+    steps: [
+      { title: "Sell on BiSupplyNet", body: "Apply once with your business details. The BiManage team verifies every supplier before buyers can order." },
+      { target: { heading: "Supplier verification" }, title: "Your business details", body: "Add your CAC number and a document that proves the business is registered. Complete details score higher." },
+      { target: { text: "Submit supplier application" }, title: "Send it for review", body: "We'll let you know the result. If we need more, you can update and send it again." },
+      HELP,
+    ],
+  },
+  {
+    id: "bisupplynet-orders",
+    paths: ["/bisupplynet/orders"],
+    name: "My wholesale orders",
+    version: 1,
+    steps: [
+      { title: "Your supplier orders", body: "Every order you placed on BiSupplyNet, with where your payment is." },
+      { target: { selector: '[data-app-main] [aria-label="Your wholesale orders"]' }, title: "Track each order", body: "Open an order to follow delivery, confirm it arrived, or report a problem." },
+      { target: { text: "Order more stock" }, title: "Restock", body: "Browse supplier products and order again. Your payment stays protected until delivery." },
+      HELP,
+    ],
+  },
+  {
+    id: "more",
+    paths: ["/more"],
+    name: "More",
+    version: 1,
+    steps: [
+      { title: "Everything in one list", body: "Every part of BiManage that isn't in the bottom bar, grouped like the menu." },
+      { target: { selector: '[data-app-main] section[aria-labelledby^="more-"]' }, title: "Grouped by area", body: "Start, Source, Sell, Manage, Understand and Grow. A lock means your plan doesn't include it yet." },
+      HELP,
+    ],
+  },
+  {
+    id: "getting-started",
+    paths: ["/onboarding/checklist"],
+    name: "Getting started",
+    version: 1,
+    steps: [
+      { title: "Your setup checklist", body: "Small steps to a ready-to-run business. Do them in any order, when you're ready." },
+      { target: { heading: "Setup progress" }, title: "Your progress", body: "See how many steps are done. Ticked steps are complete." },
+      { target: { selector: "[data-checklist-area]" }, title: "Grouped by area", body: "Steps follow the same areas as the menu. Open a step to go straight to it." },
+      HELP,
+    ],
+  },
+  {
     id: "reports",
     paths: ["/reports"],
     name: "Reports",

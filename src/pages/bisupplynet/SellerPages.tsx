@@ -167,7 +167,7 @@ function ApplyFormView({ previous }: { previous: MyWholesalerProfile | null }) {
   return (
     <div className="flex flex-col gap-6">
       {guard.dialog}
-      <Heading title={previous?.infoRequest ? "Update your application" : previous ? "Apply again as a wholesaler" : "Apply as a wholesaler"} subtitle="Submit your business details for BiSupplyNet verification." />
+      <Heading title={previous?.infoRequest ? "Update your application" : previous ? "Apply again as a supplier" : "Apply as a supplier"} subtitle="Apply to sell through BiSupplyNet. Complete your business details for verification." />
       <Intro>Strong, complete profiles with a valid CAC number and a verification document may be approved automatically.</Intro>
       {previous?.infoRequest ? (
         <InfoRequestNote request={previous.infoRequest} />
@@ -178,7 +178,7 @@ function ApplyFormView({ previous }: { previous: MyWholesalerProfile | null }) {
       ) : null}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <form noValidate onSubmit={onSubmit} className="flex min-w-0 flex-col gap-5">
-          <Panel title="Business verification" subtitle="Accurate business details improve your trust assessment.">
+          <Panel title="Supplier verification" subtitle="Accurate business details help buyers assess your business.">
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-x-10 md:gap-y-6">
               <Field label="Registered business name" required error={e.businessName?.message}>
                 <TextInput maxLength={100} {...register("businessName")} />
@@ -263,7 +263,7 @@ function ApplyFormView({ previous }: { previous: MyWholesalerProfile | null }) {
           </Panel>
           <ErrorNote error={error} fallback="We couldn't send your application. Please try again." />
           <Button type="submit" className="md:self-end md:px-10" loading={apply.isPending} loadingText="Submitting…" disabled={uploading}>
-            Submit application
+            Submit supplier application
           </Button>
         </form>
         <div className="flex min-w-0 flex-col gap-5">
@@ -363,7 +363,7 @@ export function ApplicationPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Heading title={title} subtitle={a.submittedAt ? `Your wholesaler profile was submitted on ${shortDate(a.submittedAt)}.` : "Your wholesaler profile has been submitted."} action={action} />
+      <Heading title={title} subtitle={a.submittedAt ? `Your supplier profile was submitted on ${shortDate(a.submittedAt)}.` : "Your supplier profile has been submitted."} action={action} />
       {a.status === "verified" && <SellTabs />}
       {a.infoRequest && <InfoRequestNote request={a.infoRequest} />}
       <Intro>{a.status === "pending" ? "You will be notified once verification is finished." : a.status === "verified" ? "Buyers can now find you and order your listings." : "Update your details and apply again whenever you're ready."}</Intro>
@@ -922,11 +922,11 @@ export function EarningsPage() {
   return (
     <div className="flex flex-col gap-6">
       <Heading
-        title="Supplier orders and earnings"
-        subtitle="Monitor seller trust, protected funds and payouts."
+        title="Supplier workspace"
+        subtitle="Manage wholesale listings, incoming orders, stock updates and supplier earnings."
         action={
           <ButtonLink to="/bisupplynet/sell/orders" size="md">
-            View wholesale orders
+            Manage supplier orders
           </ButtonLink>
         }
       />
@@ -947,7 +947,7 @@ export function EarningsPage() {
         <KpiCard tone="invoices" label="Paid out" value={nairaCompact(book.released.allTime)} caption="Net earnings" badge={badge} />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <Panel title="Recent supplier payout activity" subtitle="Latest paid orders and where the money is.">
+        <Panel title="Recent supplier activity" subtitle="Latest paid orders and where the money is.">
           {book.recentPayouts.length === 0 ? (
             <p className="text-body-sm text-ink-muted">No paid orders yet. When a buyer pays, it shows here.</p>
           ) : (
@@ -968,7 +968,7 @@ export function EarningsPage() {
           )}
         </Panel>
         <FactsPanel
-          title="Next actions & insights"
+          title="Supplier actions"
           items={[
             ["BiManage fee", `${naira(book.commission30d)} in the last 30 days`],
             ["Refunded to buyers", `${naira(book.refunded30d)} in the last 30 days`],
