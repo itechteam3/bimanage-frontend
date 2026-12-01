@@ -30,6 +30,9 @@ import {
   IconUsers,
   IconUsersGroup,
   IconWallet,
+  IconSearch,
+  IconListCheck,
+  IconChartBar,
 } from "@tabler/icons-react";
 import { ButtonLink } from "@/components/ui/Button";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -584,6 +587,55 @@ function AppLink({ path, children }: { path: string; children: React.ReactNode }
   );
 }
 
+// "Everything in six areas" (#areas): the app's navigation (src/config/navigation.ts),
+// the getting-started checklist (GET /onboarding/steps, grouped by area) and Ctrl+K search.
+const AREAS: ReadonlyArray<{ key: string; icon: typeof IconReceipt; title: string; body: string }> = [
+  { key: "start", icon: IconRocket, title: "Start", body: "Your dashboard, a getting-started checklist and Start a Business help." },
+  { key: "source", icon: IconTruckDelivery, title: "Source", body: "Buy from verified suppliers on BiSupplyNet and receive stock into inventory." },
+  { key: "sell", icon: IconBuildingStore, title: "Sell", body: "Orders, your online store, the wholesale portal, customers and invoices." },
+  { key: "manage", icon: IconUsersGroup, title: "Manage", body: "Inventory, projects, your team, your wallet, messages and support." },
+  { key: "understand", icon: IconChartBar, title: "Understand", body: "Reports, and FELI answers from your own data with the dates they cover." },
+  { key: "grow", icon: IconTrendingUp, title: "Grow", body: "Your plan, social media posts, your store domain and the help centre." },
+];
+
+function SixAreas() {
+  return (
+    <section id="areas" aria-labelledby="lp-areas-h" className="scroll-mt-20 bg-surface-card py-16 lg:py-24">
+      <Container>
+        <div className="mx-auto max-w-[44rem] text-center" data-reveal>
+          <p className="text-caption font-semibold uppercase tracking-wide text-ink-brand">Easy to find your way</p>
+          <h2 id="lp-areas-h" className="mt-2 text-title-lg text-ink-strong md:text-page-title">Everything in six areas</h2>
+          <p className="mt-3 text-body-lg text-ink-muted">BiManage is organised the way a business runs: Start, Source, Sell, Manage, Understand and Grow.</p>
+        </div>
+        <ul className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {AREAS.map((a, i) => {
+            const Icon = a.icon;
+            return (
+              <li key={a.key} data-reveal data-area={a.key} style={{ ["--lp-delay" as string]: `${(i % 3) * 100}ms` }} className="flex min-w-0 gap-4 rounded-2xl border border-line-card bg-surface-page p-5">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-surface-tint-blue text-ink-brand" aria-hidden="true"><Icon className="size-6" /></span>
+                <span className="min-w-0">
+                  <span className="block text-card-heading text-ink-strong">{a.title}</span>
+                  <span className="mt-1 block text-body-sm text-ink-muted">{a.body}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <ul className="mx-auto mt-8 grid max-w-[52rem] grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2" aria-label="Helpful extras">
+          <li className="flex min-w-0 items-start gap-3 rounded-xl bg-surface-tint-blue px-4 py-3 text-body-sm text-ink-strong">
+            <IconSearch aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-ink-brand" />
+            <span className="min-w-0"><strong className="font-semibold">Search everything with Ctrl+K.</strong> Products, customers, orders, invoices, suppliers and help articles from one box.</span>
+          </li>
+          <li className="flex min-w-0 items-start gap-3 rounded-xl bg-surface-tint-blue px-4 py-3 text-body-sm text-ink-strong">
+            <IconListCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-ink-brand" />
+            <span className="min-w-0"><strong className="font-semibold">A checklist that knows your business.</strong> Getting-started steps grouped by area, so you always know what to do next.</span>
+          </li>
+        </ul>
+      </Container>
+    </section>
+  );
+}
+
 function GrowMore() {
   return (
     <section id="grow" aria-labelledby="lp-grow-h" className="scroll-mt-20 bg-surface-page py-16 lg:py-24">
@@ -891,6 +943,7 @@ export default function LandingPage() {
       <DashboardPreview />
       <RealNumbers />
       <Features />
+      <SixAreas />
       <GrowMore />
       <HowItWorks />
       <WhyBiManage />
