@@ -140,6 +140,8 @@ const ServiceRequestDetailPage = sup("ServiceRequestDetailPage");
 const feli = (name: keyof typeof import("@/pages/feli/index")) => lazy(() => import("@/pages/feli/index").then((m) => ({ default: m[name] })));
 const FeliAssistantPage = feli("FeliAssistantPage");
 const FeliReviewPage = feli("FeliReviewPage");
+const FeliDataAccessPage = feli("FeliDataAccessPage");
+const FeliHistoryPage = feli("FeliHistoryPage");
 // BiSupplyNet (Figma 10.01–10.12) loads as one chunk.
 const bsnChunk = () => import("@/pages/bisupplynet/index");
 const bsn = (name: Exclude<keyof Awaited<ReturnType<typeof bsnChunk>>, "BuyGate" | "EitherGate" | "SellGate">) => lazy(() => bsnChunk().then((m) => ({ default: m[name] })));
@@ -503,6 +505,8 @@ export const routes = [
               // FELI AI assistant (11.01–11.05)
               { path: "/feli", element: <FeliAssistantPage />, handle: { section: "FELI AI" } },
               { path: "/feli/review", element: <FeliReviewPage />, handle: { section: "FELI AI", back: back("/feli", SCREENS.feli) } },
+              { path: "/feli/data-access", element: <FeliDataAccessPage />, handle: { section: "FELI AI", back: back("/feli", SCREENS.feli) } },
+              { path: "/feli/history", element: <FeliHistoryPage />, handle: { section: "FELI AI", back: back("/feli", SCREENS.feli) } },
               { path: "/feli/*", element: <Navigate to="/feli" replace /> },
               // Writing a platform review (12.16 / 12.18)
               { path: "/reviews/write", element: <WriteReviewPage />, handle: { section: "Reviews", back: back("/reviews", SCREENS.reviews) } },

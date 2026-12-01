@@ -219,6 +219,30 @@ export const TOURS: Tour[] = [
     ],
   },
   {
+    id: "feli-data-access",
+    paths: ["/feli/data-access"],
+    name: "What FELI can see",
+    version: 1,
+    steps: [
+      { target: { heading: "Data areas" }, title: "You decide what FELI uses", body: "Each area is a part of your business FELI can read to answer questions, like sales or stock." },
+      { target: { text: "Customer phone numbers and emails are never shared with FELI." }, title: "Contact details stay private", body: "FELI only sees customer names and totals, never phone numbers or emails." },
+      { target: { heading: "Access controls" }, title: "Roles still apply", body: "A teammate's FELI never sees more than their own role allows, even when an area is on." },
+      HELP,
+    ],
+  },
+  {
+    id: "feli-history",
+    paths: ["/feli/history"],
+    name: "FELI action history",
+    version: 1,
+    steps: [
+      { target: { heading: "History" }, title: "Everything FELI did", body: "Each time FELI used your data or suggested an action, it's recorded here with the outcome." },
+      { target: { selector: '[data-app-main] [role="group"][aria-label="Show"]' }, title: "Filter the list", body: "Show only the data FELI used, or only actions like invoices and support tickets." },
+      { target: { heading: "Action controls" }, title: "You stay in charge", body: "FELI drafts; nothing is sent or changed until you approve it." },
+      HELP,
+    ],
+  },
+  {
     id: "bisupplynet",
     // /bisupplynet sends buyers here.
     paths: ["/bisupplynet/suppliers"],

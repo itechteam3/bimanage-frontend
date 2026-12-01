@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api/client";
 
 // FELI, the BiManage assistant (Figma 11.01–11.05). FELI only proposes
@@ -39,13 +39,39 @@ export interface FeliHandoff {
   reason?: string;
 }
 
-/** A message in the conversation. restriction/handoff exist only for replies made in this visit. */
+/** Where a data-backed answer came from (backend #132). from is null for snapshots (stock, wallet). */
+export interface FeliSource {
+  tool: string;
+  area: FeliArea | string;
+  label: string;
+  from: string | null;
+  to: string | null;
+  generatedAt: string;
+  link?: string | null;
+}
+export type FeliArea = "sales" | "inventory" | "orders" | "customers" | "wallet" | "bisupplynet" | "wholesale";
+export interface FeliDataAreas {
+  used: string[];
+  blocked: Array<{ area: string; label: string; reason: "switched_off" | "no_permission" | "error" | string }>;
+}
+export interface FeliUncertainty {
+  reason: "no_access" | "no_data" | "unsure" | "error" | string;
+  message: string;
+  areas?: string[];
+  offerSupport?: boolean;
+}
+
+/** A message in the conversation. restriction/handoff/sources exist only for replies made in this visit. */
 export interface FeliMessage {
   role: "user" | "assistant";
   content: string;
   createdAt?: string;
   restriction?: FeliRestriction | null;
   handoff?: FeliHandoff | null;
+  sources?: FeliSource[];
+  basedOn?: string | null;
+  dataAreas?: FeliDataAreas | null;
+  uncertainty?: FeliUncertainty | null;
 }
 
 export interface FeliHistory {
@@ -72,6 +98,57 @@ export interface FeliReply {
   usage: FeliUsage;
   /** FELI was too busy to answer even after waiting; the message didn't count. */
   busy?: boolean;
+  sources?: FeliSource[];
+  basedOn?: string | null;
+  dataAreas?: FeliDataAreas | null;
+  uncertainty?: FeliUncertainty | null;
+}
+
+/** "What FELI can see" (backend #132). */
+export interface FeliDataAccessArea {
+  key: FeliArea | string;
+  label: string;
+  description: string;
+  /** The business switch (owner). */
+  enabled: boolean;
+  /** Your own team permissions allow it. */
+  allowedForYou: boolean;
+  active: boolean;
+  reason: "switched_off" | "no_permission" | null;
+}
+export interface FeliDataAccess {
+  areas: FeliDataAccessArea[];
+  canEdit: boolean;
+  contactDetailsShared: false;
+  updatedAt: string | null;
+}
+
+/** FELI action history (backend #132). */
+export type FeliAuditOutcome = "answered" | "partial" | "no_access" | "no_data" | "proposed" | "not_allowed" | "done" | "failed" | "cancelled" | "expired";
+export interface FeliAuditEntry {
+  id: string;
+  kind: "data_access" | "action";
+  user: { id: string; name: string; role?: string } | null;
+  question?: string | null;
+  tools?: string[];
+  areas?: string[];
+  blocked?: Array<{ area: string; label?: string; reason: string }>;
+  sources?: FeliSource[];
+  action: { name: string; label: string; proposalId?: string | null } | null;
+  outcome: FeliAuditOutcome | string;
+  reason?: string | null;
+  result: FeliResult | null;
+  createdAt: string;
+  confirmedAt?: string | null;
+  decidedAt?: string | null;
+}
+export interface FeliAuditPage {
+  entries: FeliAuditEntry[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  scope: "business" | "mine";
 }
 
 export interface FeliResult {
@@ -123,6 +200,8 @@ export const feliKeys = {
   history: ["feli", "history"] as const,
   access: ["feli", "usage"] as const,
   suggestions: ["feli", "suggestions"] as const,
+  dataAccess: ["feli", "data-access"] as const,
+  audit: (q: Record<string, string | number>) => ["feli", "audit", q] as const,
 };
 
 export const useFeliHistory = () => useQuery({ queryKey: feliKeys.history, queryFn: () => api<FeliHistory>("/feli/history") });
@@ -154,7 +233,7 @@ export function useFeliChat() {
     onSuccess: (res, message) => {
       const now = new Date().toISOString();
       qc.setQueryData<FeliHistory>(feliKeys.history, (h) => ({
-        messages: [...(h?.messages ?? []), { role: "user", content: message, createdAt: now }, { role: "assistant", content: res.reply, createdAt: now, restriction: res.restriction, handoff: res.handoff }],
+        messages: [...(h?.messages ?? []), { role: "user", content: message, createdAt: now }, { role: "assistant", content: res.reply, createdAt: now, restriction: res.restriction, handoff: res.handoff, sources: res.sources ?? [], basedOn: res.basedOn ?? null, dataAreas: res.dataAreas ?? null, uncertainty: res.uncertainty ?? null }],
         // A new reply replaces any earlier suggestions (the server keeps only the latest reply's).
         proposals: proposalsOf(res),
         proposal: proposalsOf(res)[0] ?? null,
@@ -216,3 +295,25 @@ export function useEscalateFeli() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["support"] }),
   });
 }
+
+export const useFeliDataAccess = () => useQuery({ queryKey: feliKeys.dataAccess, queryFn: () => api<FeliDataAccess>("/feli/data-access") });
+
+export function useSaveFeliDataAccess() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (areas: Record<string, boolean>) => api<FeliDataAccess & { message: string }>("/feli/data-access", { method: "PUT", body: { areas } }),
+    onSuccess: (r) => qc.setQueryData(feliKeys.dataAccess, r),
+  });
+}
+
+export function useFeliAudit(q: { page: number; kind?: string; outcome?: string; area?: string }) {
+  const query: Record<string, string | number> = { page: q.page, limit: 20 };
+  if (q.kind) query.kind = q.kind;
+  if (q.outcome) query.outcome = q.outcome;
+  if (q.area) query.area = q.area;
+  return useQuery({ queryKey: feliKeys.audit(query), queryFn: () => api<FeliAuditPage>("/feli/audit", { query }), placeholderData: keepPreviousData });
+}
+
+/** Only app pages FELI's sources may link to (anything else shows as plain text). */
+const SOURCE_LINK_PREFIXES = ["/sales", "/inventory", "/orders", "/customers", "/wallet", "/bisupplynet", "/store", "/reports", "/dashboard"];
+export const sourceLink = (link?: string | null) => (link && link.startsWith("/") && !link.startsWith("//") && SOURCE_LINK_PREFIXES.some((p) => link === p || link.startsWith(`${p}/`) || link.startsWith(`${p}?`)) ? link : null);
