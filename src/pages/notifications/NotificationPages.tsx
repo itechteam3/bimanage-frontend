@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { IconBell, IconChecks, IconDownload, IconLock, IconSettings, IconTrash } from "@tabler/icons-react";
-import { Button, ButtonLink, Dialog, ListSkeleton, Spinner } from "@/components/ui";
+import { Button, ButtonLink, Dialog, Field, ListSkeleton, SelectInput, Spinner, TextInput } from "@/components/ui";
 import { usePresenceList } from "@/lib/motion";
 import { IntroCard, KpiCard, PageTitle, Panel, TipList } from "@/components/page/Blocks";
 import { ErrorNote } from "@/components/feedback/ErrorNote";
+import { fieldErrors } from "@/lib/api/errorMessage";
 import { UpdatedNote } from "@/components/feedback/UpdatedNote";
 import { saveBlob } from "@/lib/api/client";
 import { useUrlState } from "@/lib/nav/useUrlState";
@@ -23,7 +24,9 @@ import {
   useNotifications,
   usePreferences,
   useSavePreferences,
+  useSaveQuietHours,
   type AppNotification,
+  type QuietHours,
   type PreferenceCategory,
   type Preferences,
 } from "@/lib/notifications/api";
@@ -215,6 +218,101 @@ export function NotificationsPage() {
   );
 }
 
+// ── Quiet hours (Figma "Notification delivery & quiet hours") ────────────
+
+const ZONES: Array<[string, string]> = [
+  ["Africa/Lagos", "Lagos (WAT)"],
+  ["Africa/Accra", "Accra (GMT)"],
+  ["Africa/Nairobi", "Nairobi (EAT)"],
+  ["Africa/Johannesburg", "Johannesburg (SAST)"],
+  ["Europe/London", "London"],
+  ["America/New_York", "New York"],
+  ["Asia/Dubai", "Dubai"],
+];
+const clock = (hhmm: string) => {
+  const h = Number(hhmm.slice(0, 2));
+  return `${h % 12 || 12}:${hhmm.slice(3, 5)} ${h < 12 ? "AM" : "PM"}`;
+};
+
+function QuietHoursPanel({ quiet, quietUntil }: { quiet: QuietHours; quietUntil: string | null }) {
+  const save = useSaveQuietHours();
+  const [draft, setDraft] = useState<QuietHours>(quiet);
+  const [saved, setSaved] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const zones = ZONES.some(([z]) => z === draft.timezone) ? ZONES : [[draft.timezone, draft.timezone] as [string, string], ...ZONES];
+  const dirty = JSON.stringify(draft) !== JSON.stringify(quiet);
+  const set = (v: Partial<QuietHours>) => {
+    setSaved(false);
+    setDraft((d) => ({ ...d, ...v }));
+  };
+  const submit = () => {
+    const errs: Record<string, string> = {};
+    if (!/^\d{2}:\d{2}$/.test(draft.start)) errs.start = "Choose a start time.";
+    if (!/^\d{2}:\d{2}$/.test(draft.end)) errs.end = "Choose an end time.";
+    if (!errs.end && draft.start === draft.end) errs.end = "Start and end can't be the same time.";
+    setErrors(errs);
+    if (Object.keys(errs).length) return;
+    save.mutate(draft, {
+      onSuccess: (r) => {
+        if (r.quietHours) setDraft(r.quietHours);
+        setSaved(true);
+      },
+      onError: (err) => {
+        const found = fieldErrors(err, ["quietHours.start", "quietHours.end", "quietHours.timezone"] as const);
+        setErrors(Object.fromEntries(Object.entries(found).map(([k, v]) => [k.slice("quietHours.".length), v as string])));
+      },
+    });
+  };
+  return (
+    <Panel tone="pale" title="Quiet hours" subtitle="A daily pause for alerts. Payment and security alerts always come through.">
+      <div className="flex flex-col gap-4">
+        <label className="flex min-h-11 items-center justify-between gap-3">
+          <span className="font-semibold text-ink-strong">Pause alerts every day</span>
+          <input type="checkbox" role="switch" className="size-5 accent-[var(--color-brand-navy)]" checked={draft.enabled} onChange={(e) => set({ enabled: e.target.checked })} aria-checked={draft.enabled} />
+        </label>
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+          <Field label="From" error={errors.start}>
+            <TextInput type="time" value={draft.start} onChange={(e) => set({ start: e.target.value })} disabled={!draft.enabled} />
+          </Field>
+          <Field label="Until" error={errors.end}>
+            <TextInput type="time" value={draft.end} onChange={(e) => set({ end: e.target.value })} disabled={!draft.enabled} />
+          </Field>
+        </div>
+        <Field label="Time zone" error={errors.timezone}>
+          <SelectInput value={draft.timezone} onChange={(e) => set({ timezone: e.target.value })} disabled={!draft.enabled}>
+            {zones.map(([z, label]) => (
+              <option key={z} value={z}>
+                {label}
+              </option>
+            ))}
+          </SelectInput>
+        </Field>
+        <p className="text-body-sm text-ink-muted">
+          {draft.enabled
+            ? `Daily pause: ${clock(draft.start)} to ${clock(draft.end)}. Emails wait and arrive as one short summary when the pause ends; in-app alerts still reach the bell quietly.`
+            : "Off. Alerts arrive as they happen."}
+        </p>
+        {quietUntil && !dirty && (
+          <p role="status" className="rounded-md bg-surface-card px-3 py-2 text-body-sm text-ink-secondary">
+            Quiet hours are on now, until {new Date(quietUntil).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" })}.
+          </p>
+        )}
+        <ErrorNote error={Object.keys(errors).length ? null : save.error} fallback="We couldn't save your quiet hours. Please try again." />
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outlined" loading={save.isPending} disabled={!dirty} onClick={submit}>
+            Save quiet hours
+          </Button>
+          {saved && !dirty && (
+            <p role="status" className="text-body-sm text-success">
+              Quiet hours saved.
+            </p>
+          )}
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
 // ── 12.13 Preferences ────────────────────────────────────────────────────
 export function NotificationPreferencesPage() {
   const prefs = usePreferences();
@@ -314,14 +412,17 @@ export function NotificationPreferencesPage() {
             <ErrorNote error={save.error} />
           </form>
         </Panel>
-        <TipList
-          title="Alert control"
-          tips={[
-            { title: "In-app alerts", body: "Open them from the bell; they update in real time." },
-            { title: "Email notifications", body: "Useful when you're away from BiManage." },
-            { title: "Manage your focus", body: "Change these any time." },
-          ]}
-        />
+        <div className="flex min-w-0 flex-col gap-5">
+          {prefs.data?.quietHours && <QuietHoursPanel quiet={prefs.data.quietHours} quietUntil={prefs.data.quietNow ? (prefs.data.quietUntil ?? null) : null} />}
+          <TipList
+            title="Never miss the essentials"
+            tips={[
+              { title: "In-app alerts", body: "Open your notification centre from the bell." },
+              { title: "Email notifications", body: "Important events can reach your inbox." },
+              { title: "Always on", body: "Payment and security alerts come through, even during quiet hours." },
+            ]}
+          />
+        </div>
       </div>
     </div>
   );
