@@ -193,6 +193,14 @@ export function DashboardPage() {
   const low = d ? d.inventory.lowStock + d.inventory.outOfStock : 0;
 
   const tiles: Array<{ tone: TileTone; label: string; value: ReactNode; caption: string }> = (() => {
+    // Figma 03.09 "Refresh failed": keep the layout, show what is still known (channels load separately).
+    if (failed)
+      return [
+        { tone: "teal", label: view === "all" ? "Total revenue" : view === "retail" ? "Retail revenue" : "Wholesale revenue", value: "—", caption: "Refresh to see current totals" },
+        { tone: "violet", label: "Orders", value: "—", caption: "Refresh to see current totals" },
+        { tone: "blue", label: "Active channels", value: ch ? `${activeCount} / 2` : "—", caption: "Selling channels are not affected" },
+        { tone: "gold", label: "Data status", value: "Offline", caption: "Your records have not been deleted" },
+      ];
     if (!d) return [];
     const k = d.kpis;
     const money = (n: number) => <CountUp value={n} format={nairaCompact} />;
@@ -322,6 +330,14 @@ export function DashboardPage() {
             Still having trouble? Contact support
           </Link>
         </section>
+      )}
+
+      {failed && (
+        <FlowTiles>
+          {tiles.map((t) => (
+            <FlowTile key={t.label} tone={t.tone} label={t.label} value={t.value} caption={t.caption} />
+          ))}
+        </FlowTiles>
       )}
 
       {d && (

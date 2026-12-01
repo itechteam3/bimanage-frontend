@@ -109,6 +109,7 @@ describe("Settings → Selling channels", () => {
     renderApp("/settings/channels/wholesale/deactivate");
     await user.click(await screen.findByRole("button", { name: "Turn off Wholesale" }));
     expect(await screen.findByText(/Reload and try again/)).toBeInTheDocument();
+    expect(screen.getByText(/previous channel settings are still active/i)).toBeInTheDocument();
   });
 
   it("team members see the channels but can't change them", async () => {
