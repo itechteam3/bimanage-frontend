@@ -5,6 +5,7 @@ import { App } from "./App";
 import { wakeServer } from "@/lib/api/client";
 import { reloadForNewVersion } from "@/lib/reloadOnce";
 import { applyCachedDisplay } from "@/lib/account/preferences";
+import { startScrollActivity } from "@/lib/ui/scrollActivity";
 
 // A page file missing after a deploy: load the new version (once) instead of failing.
 window.addEventListener("vite:preloadError", (event) => {
@@ -13,6 +14,9 @@ window.addEventListener("vite:preloadError", (event) => {
 
 // Larger text / reduced motion from the last visit, before the first paint.
 applyCachedDisplay();
+
+// Scrolling panels show a stronger scrollbar thumb while they move (styles/index.css).
+startScrollActivity();
 
 // Start waking a sleeping Render backend as early as possible.
 void wakeServer();
