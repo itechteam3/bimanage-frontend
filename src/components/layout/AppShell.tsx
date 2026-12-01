@@ -4,7 +4,7 @@ import { IconBell, IconCamera, IconMail, IconLogout, IconMenu2, IconLock, IconCh
 import { cn } from "@/lib/cn";
 import { Logo } from "@/components/brand/Logo";
 import { Avatar as AvatarImage, IconButton } from "@/components/ui";
-import { NAV_AREAS, MOBILE_TABS, areaFor, type NavAreaKey, type NavItem } from "@/config/navigation";
+import { NAV_AREAS, MOBILE_TABS, activeNav, type NavAreaKey, type NavItem } from "@/config/navigation";
 import { BackBar, HeaderBackButton } from "./BackNav";
 import { HelpMenu } from "@/components/tour/HelpMenu";
 import { CommandPalette, openCommandPalette, shortcutLabel } from "./CommandPalette";
@@ -104,18 +104,19 @@ function useCollapsedAreas() {
   return { collapsed, toggle };
 }
 
-function NavLinkRow({ item, state, onNavigate }: { item: NavItem; state: "visible" | "locked"; onNavigate?: () => void }) {
+function NavLinkRow({ item, state, active, onNavigate }: { item: NavItem; state: "visible" | "locked"; active: boolean; onNavigate?: () => void }) {
   const Icon = item.icon;
   return (
     <li>
-      <NavLink
+      <Link
         to={item.to}
+        aria-current={active ? "page" : undefined}
         onClick={onNavigate}
-        className={({ isActive }) =>
+        className={
           cn(
             // The active background is the sliding indicator above.
             "motion-icon-host relative flex h-control-sm items-center gap-2 rounded-md px-2 py-1 text-nav transition-colors",
-            isActive ? "rounded-lg text-ink-brand" : "text-ink-on-brand hover:bg-line-on-brand"
+            active ? "rounded-lg text-ink-brand" : "text-ink-on-brand hover:bg-line-on-brand"
           )
         }
       >
@@ -124,7 +125,7 @@ function NavLinkRow({ item, state, onNavigate }: { item: NavItem; state: "visibl
         </span>
         <span className="flex-1 truncate">{item.label}</span>
         {state === "locked" && <IconLock aria-label="Upgrade to unlock" className="size-4 opacity-70" />}
-      </NavLink>
+      </Link>
     </li>
   );
 }
@@ -135,7 +136,8 @@ function NavList({ navState, onNavigate, idPrefix }: { navState?: AppShellProps[
   const list = useRef<HTMLUListElement>(null);
   const marker = useRef<HTMLSpanElement>(null);
   const { pathname } = useLocation();
-  const current = areaFor(pathname);
+  const activeItem = activeNav(pathname);
+  const current = activeItem?.area;
   const { collapsed, toggle } = useCollapsedAreas();
   // Opening a page in a folded group unfolds it.
   useEffect(() => {
@@ -171,7 +173,7 @@ function NavList({ navState, onNavigate, idPrefix }: { navState?: AppShellProps[
             </button>
             <ul id={groupId} aria-label={area.label} hidden={!open} className="mt-1 flex flex-col gap-1">
               {items.map(({ item, state }) => (
-                <NavLinkRow key={item.to} item={item} state={state} onNavigate={onNavigate} />
+                <NavLinkRow key={item.to} item={item} state={state} active={item.to === activeItem?.to} onNavigate={onNavigate} />
               ))}
             </ul>
           </li>
