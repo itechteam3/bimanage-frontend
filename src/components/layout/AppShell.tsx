@@ -245,7 +245,7 @@ function UserMenu({ user, onLogout, onChangePhoto }: Pick<AppShellProps, "user" 
     <div ref={ref} className="relative">
       <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex items-center gap-3 rounded-lg p-1 pr-2 hover:bg-surface-pale">
         <Avatar user={user} />
-        <span className="sr-only max-w-48 truncate text-card-heading font-medium text-ink-strong xl:not-sr-only">{user?.name}</span>
+        <span className="sr-only max-w-48 truncate text-card-heading font-medium text-ink-strong min-[1280px]:not-sr-only">{user?.name}</span>
         <IconChevronDown aria-hidden="true" className={cn("size-icon text-ink-strong transition-transform", open && "rotate-180")} />
       </button>
       {open && (
@@ -287,7 +287,7 @@ function DesktopHeader({ section, user, unread, onLogout, onChangePhoto }: Pick<
   const n = unread?.notifications ?? 0;
   const m = unread?.messages ?? 0;
   return (
-    <header className="hidden h-header items-center justify-between gap-4 bg-surface-card px-6 lg:flex xl:px-12">
+    <header className="hidden h-header items-center justify-between gap-4 bg-surface-card px-6 lg:flex min-[1280px]:px-12">
       <p className="min-w-0 truncate text-body-sm text-ink-secondary">
         Workspace<span aria-hidden="true">&nbsp;&nbsp;/&nbsp;&nbsp;</span>
         <span className="sr-only"> / </span>
@@ -300,11 +300,11 @@ function DesktopHeader({ section, user, unread, onLogout, onChangePhoto }: Pick<
           aria-label={`Search BiManage (${shortcutLabel()})`}
           aria-keyshortcuts="Control+K Meta+K"
           data-tour="search"
-          className="flex h-header-action min-w-header-action items-center justify-center gap-2 rounded-full bg-surface-pale px-3 text-body-sm text-ink-muted hover:bg-surface-tonal xl:justify-start xl:pl-4 xl:pr-2"
+          className="flex h-header-action min-w-header-action items-center justify-center gap-2 rounded-full bg-surface-pale px-3 text-body-sm text-ink-muted hover:bg-surface-tonal min-[1280px]:justify-start min-[1280px]:pl-4 min-[1280px]:pr-2"
         >
           <IconSearch aria-hidden="true" className="size-icon-sm" />
-          <span className="hidden pr-6 xl:inline">Search</span>
-          <kbd aria-hidden="true" className="hidden rounded-md border border-line-subtle bg-surface-card px-1.5 py-0.5 font-sans text-caption text-ink-muted xl:inline">
+          <span className="hidden pr-6 min-[1280px]:inline">Search</span>
+          <kbd aria-hidden="true" className="hidden rounded-md border border-line-subtle bg-surface-card px-1.5 py-0.5 font-sans text-caption text-ink-muted min-[1280px]:inline">
             {shortcutLabel()}
           </kbd>
         </button>
@@ -318,7 +318,7 @@ function DesktopHeader({ section, user, unread, onLogout, onChangePhoto }: Pick<
           <IconMail aria-hidden="true" className="size-icon" />
           <Badge show={m > 0} />
         </Link>
-        <span className="w-0 xl:w-2" />
+        <span className="w-0 min-[1280px]:w-2" />
         <UserMenu user={user} onLogout={onLogout} onChangePhoto={onChangePhoto} />
       </div>
     </header>

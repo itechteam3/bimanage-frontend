@@ -542,7 +542,7 @@ export const routes = [
               // FELI AI assistant (11.01–11.05)
               { path: "/feli", element: <FeliAssistantPage />, handle: { section: "FELI AI" } },
               { path: "/feli/review", element: <FeliReviewPage />, handle: { section: "FELI AI", back: back("/feli", SCREENS.feli) } },
-              { path: "/source/international", element: <InternationalSourcingAppPage />, handle: { section: "International sourcing" } },
+              { path: "/source/international", element: <InternationalSourcingAppPage />, handle: { section: "International sourcing", back: back("/bisupplynet", SCREENS.bisupplynet) } },
               { path: "/feli/data-access", element: <FeliDataAccessPage />, handle: { section: "FELI AI", back: back("/feli", SCREENS.feli) } },
               { path: "/feli/history", element: <FeliHistoryPage />, handle: { section: "FELI AI", back: back("/feli", SCREENS.feli) } },
               { path: "/feli/*", element: <Navigate to="/feli" replace /> },

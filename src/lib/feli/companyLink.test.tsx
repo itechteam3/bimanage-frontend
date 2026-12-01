@@ -47,10 +47,8 @@ describe("approved BiTechTeam facts on the public site", async () => {
     expect(footer.textContent).not.toMatch(/[–—]/);
   });
 
-  it("the FAQ answers 'Who owns BiManage?' with exactly the approved facts", () => {
-    const item = ALL_FAQS.find((f) => f.q === "Who owns BiManage?");
-    expect(item).toBeDefined();
-    const text = item!.a.join(" ");
-    for (const fact of ["BiTechTeam Limited (bitechteam.org)", "founded in June 2023", "December 2025", "Samuel Inyima", "Elijah Ayanlere", "helps people start and manage businesses"]) expect(text).toContain(fact);
+  it("the landing FAQ has no founder names or founding dates (FELI keeps the facts for when people ask)", () => {
+    expect(ALL_FAQS.find((f) => /who (owns|is behind) bimanage/i.test(f.q))).toBeUndefined();
+    for (const f of ALL_FAQS) expect(`${f.q} ${f.a.join(" ")}`).not.toMatch(/Inyima|Ayanlere|founded in June 2023|December 2025/);
   });
 });
