@@ -410,3 +410,12 @@ const P3FILES = {
 };
 routes["GET /api/support/tickets/t1/attachments"] = P3FILES;
 routes["GET /api/messages/conversations/c1/attachments"] = { ...P3FILES, retention: "Messages and their files are kept for 6 months, then removed." };
+
+// International sourcing sign-ups (admin list).
+routes["GET /api/admin/sourcing-interest"] = {
+  entries: [
+    { _id: "si1", role: "manufacturer", name: "Mei Lin", business: "Lin Packaging and Printing Manufacturing Company Limited", country: "China", categories: ["packaging", "industrial", "home"], email: "export.sales.department@linpackaging-manufacturing.com", phone: "+86 21 5555 0101", source: "public", createdAt: "2026-12-01T10:00:00Z" },
+    { _id: "si2", role: "importer", name: "Adaeze Okonkwo-Bello", business: "Okonkwo Wholesale Distributors", country: "Nigeria", categories: ["fashion", "beauty"], email: "ada@okonkwowholesale.ng", phone: "", source: "app", createdAt: "2026-12-01T09:00:00Z" },
+  ],
+  total: 2, page: 1, totalPages: 1, counts: { importer: 1, manufacturer: 1, all: 2 },
+};

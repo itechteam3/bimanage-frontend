@@ -281,6 +281,18 @@ export const TOURS: Tour[] = [
     ],
   },
   {
+    id: "international-sourcing",
+    paths: ["/source/international"],
+    name: "International sourcing",
+    version: 1,
+    steps: [
+      { title: "Coming soon", body: "International manufacturer sourcing is on its way. Register now and the BiManage team will contact you when it opens." },
+      { target: { heading: "What to expect" }, title: "What's planned", body: "Find manufacturers, check their details and prepare larger sourcing requests." },
+      { target: { heading: "Register your interest" }, title: "Import or supply", body: "Wholesalers who want to import and manufacturers who want to supply can both sign up here." },
+      HELP,
+    ],
+  },
+  {
     id: "bisupplynet",
     // /bisupplynet sends buyers here.
     paths: ["/bisupplynet/suppliers"],

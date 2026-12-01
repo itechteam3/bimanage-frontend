@@ -67,6 +67,8 @@ const buildUrl = (path: string, query?: RequestOptions["query"]) => {
   }
   return url.toString();
 };
+/** The full API address for a path (for downloads that need their own headers, e.g. the admin token). */
+export const buildDownloadUrl = buildUrl;
 
 async function readBody(res: Response, responseType: RequestOptions["responseType"]) {
   if (responseType === "blob" && res.ok) return res.blob();

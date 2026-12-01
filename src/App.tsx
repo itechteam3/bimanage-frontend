@@ -39,6 +39,8 @@ import { StartRedirect } from "@/lib/account/preferences";
 const LandingPage = lazy(() => import("@/pages/landing/LandingPage"));
 const NewsletterPage = lazy(() => import("@/pages/landing/NewsletterPage"));
 const ContactPage = lazy(() => import("@/pages/landing/ContactPage"));
+const InternationalSourcingPublicPage = lazy(() => import("@/pages/sourcing/InternationalSourcingPage"));
+const InternationalSourcingAppPage = lazy(() => import("@/pages/sourcing/InternationalSourcingPage").then((m) => ({ default: m.InternationalSourcingAppPage })));
 const FaqPage = lazy(() => import("@/pages/landing/FaqPage"));
 const TermsPage = lazy(() => import("@/pages/landing/TermsPage"));
 const PrivacyPage = lazy(() => import("@/pages/landing/PrivacyPage"));
@@ -310,6 +312,8 @@ export const routes = [
       { path: "/home", element: <Navigate to="/" replace /> },
       // Public contact page: for everyone, signed in or out.
       { path: "/contact", element: <ContactPage />, handle: { meta: { title: "Contact us", description: "Questions about BiManage, a demo for your team or help with your account? Send us a message and we'll reply by email." } } },
+      // International sourcing (coming soon): public, so manufacturers without an account can register interest.
+      { path: "/international-sourcing", element: <InternationalSourcingPublicPage />, handle: { meta: { title: "International sourcing", description: "International manufacturer sourcing is coming to BiManage. Wholesalers who want to import and manufacturers who want to supply can register their interest." } } },
       // Public FAQ and legal pages (shared PublicLayout), signed in or out.
       { path: "/faq", element: <FaqPage />, handle: { meta: { title: "Frequently asked questions", description: "Answers about BiManage plans and billing, your online store, retail and wholesale selling, wallet payouts, BiSupplyNet escrow, FELI, Start a Business, security and your account." } } },
       { path: "/terms", element: <TermsPage />, handle: { meta: { title: "Terms of Service", description: "The terms for using BiManage: accounts, plans and renewals, payments through Paystack, store commission, wallet payouts, BiSupplyNet escrow and FELI." } } },
@@ -538,6 +542,7 @@ export const routes = [
               // FELI AI assistant (11.01–11.05)
               { path: "/feli", element: <FeliAssistantPage />, handle: { section: "FELI AI" } },
               { path: "/feli/review", element: <FeliReviewPage />, handle: { section: "FELI AI", back: back("/feli", SCREENS.feli) } },
+              { path: "/source/international", element: <InternationalSourcingAppPage />, handle: { section: "International sourcing" } },
               { path: "/feli/data-access", element: <FeliDataAccessPage />, handle: { section: "FELI AI", back: back("/feli", SCREENS.feli) } },
               { path: "/feli/history", element: <FeliHistoryPage />, handle: { section: "FELI AI", back: back("/feli", SCREENS.feli) } },
               { path: "/feli/*", element: <Navigate to="/feli" replace /> },

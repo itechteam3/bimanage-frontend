@@ -233,7 +233,7 @@ export function LaunchHubPage() {
             linkLabel={cacOpen ? "Explore service" : "Learn more"}
           />
           <ServiceCard tag="Manual service" title="Custom domain assistance" body="Get help obtaining a domain and connecting it to your BiManage online store." to={`${HUB}/domain`} linkLabel="Explore service" />
-          <ServiceCard tag="Coming soon" tagTone="blue" title="International product sourcing" body="Connect with manufacturers and international suppliers as the sourcing hub develops." linkLabel="Coming soon" />
+          <ServiceCard tag="Coming soon" tagTone="blue" title="International product sourcing" body="Connect with manufacturers and international suppliers as the sourcing hub develops." to="/source/international" linkLabel="Register your interest" />
         </ul>
       </section>
       <Steps
