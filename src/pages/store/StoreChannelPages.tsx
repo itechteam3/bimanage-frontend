@@ -593,7 +593,7 @@ function Visibility({ channels }: { channels: StoreChannels }) {
           <label className="relative min-w-0 md:w-[310px]">
             <span className="sr-only">Search products or SKU</span>
             <IconSearch aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
-            <TextInput className="pl-9" placeholder="Search products or SKU" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <TextInput className="pl-9 lg:pl-9" placeholder="Search products or SKU" value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
           <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
             {(["all", "retail", "wholesale"] as const).map((f) => (
@@ -635,12 +635,12 @@ function Visibility({ channels }: { channels: StoreChannels }) {
           </div>
         ) : (
           <>
-            <div className="hidden grid-cols-[28px_minmax(0,2.4fr)_80px_minmax(0,2fr)_auto] gap-4 border-b border-line-subtle px-4 pb-3 text-[10px] font-medium uppercase tracking-[0.02em] text-ink-muted md:grid">
-              <span className="sr-only">Select</span>
+            <div className="hidden grid-cols-[28px_minmax(0,2.4fr)_80px_minmax(0,2fr)_9rem] gap-4 border-b border-line-subtle px-4 pb-3 text-[10px] font-medium uppercase tracking-[0.02em] text-ink-muted md:grid">
+              <span><span className="sr-only">Select</span></span>
               <span>Product</span>
               <span>Stock</span>
               <span>Visibility</span>
-              <span className="sr-only">Details</span>
+              <span><span className="sr-only">Details</span></span>
             </div>
             <ul className="flex flex-col gap-3">
               {rows.map((p) => (
@@ -677,7 +677,7 @@ function VisibilityRow({ product: p, channels, picked, onPick, onChange, busy }:
   const retail = Boolean(c?.retail.visible);
   const wholesale = Boolean(c?.wholesale.visible);
   return (
-    <li className="grid grid-cols-[28px_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-lg border border-line-card px-4 py-3 md:grid-cols-[28px_minmax(0,2.4fr)_80px_minmax(0,2fr)_auto]">
+    <li className="grid grid-cols-[28px_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-lg border border-line-card px-4 py-3 md:grid-cols-[28px_minmax(0,2.4fr)_80px_minmax(0,2fr)_9rem]">
       <label className="-m-3 flex size-11 cursor-pointer items-center justify-center">
         <input type="checkbox" checked={picked} onChange={onPick} aria-label={`Select ${p.name}`} className="size-5 accent-brand-navy" />
       </label>
@@ -696,7 +696,7 @@ function VisibilityRow({ product: p, channels, picked, onPick, onChange, busy }:
         <ChannelPill tone="green" label="Retail" on={retail} disabled={busy || (!retail && !channels.retail.enabled)} onClick={() => onChange({ retail: !retail })} />
         <ChannelPill tone="blue" label="Wholesale" on={wholesale} disabled={busy || (!wholesale && !channels.wholesale.enabled)} onClick={() => onChange({ wholesale: !wholesale })} />
       </div>
-      <Link to={`/store/products/${p._id}/channels`} className="col-start-2 text-action font-semibold text-ink-brand hover:underline md:col-start-auto">
+      <Link to={`/store/products/${p._id}/channels`} className="col-start-2 text-action font-semibold text-ink-brand hover:underline md:col-start-auto md:justify-self-end">
         Channel details
       </Link>
     </li>

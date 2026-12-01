@@ -422,7 +422,10 @@ function Publish({ store }: { store: Store }) {
               </ChannelState>
             )}
             <div className="flex flex-col gap-2 border-t border-line-subtle pt-5">
-              <h3 className="text-body-lg font-semibold text-ink-strong">Storefront address</h3>
+              <h3 className="text-body-lg font-semibold text-ink-strong">Storefront addresses</h3>
+              <p className="break-all text-body-sm text-ink-strong">
+                Retail · <span className="text-ink-muted">{`${typeof window !== "undefined" ? window.location.origin : ""}${storefrontPath(store)}`}</span>
+              </p>
               <p className="break-all text-body-sm text-ink-strong">
                 Wholesale · <span className="text-ink-muted">{portalUrl(store)}</span>
               </p>
