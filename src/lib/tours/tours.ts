@@ -49,10 +49,13 @@ export const TOURS: Tour[] = [
     id: "dashboard",
     paths: ["/dashboard"],
     name: "Dashboard",
-    // v2: the channel dashboard (03.03-03.07).
-    version: 2,
+    // v2: the channel dashboard (03.03-03.07). v3: six-area menu, checklist, Ctrl+K.
+    version: 3,
     steps: [
       { title: "Welcome to your dashboard", body: "This is your business at a glance. Here's a quick look around: it takes under a minute." },
+      { target: { selector: 'nav[aria-label="Main"] [data-nav-area="sell"]' }, title: "Six areas", body: "The menu is grouped into Start, Source, Sell, Manage, Understand and Grow. Tap a heading to fold an area away." },
+      { target: { selector: "[data-checklist-card]" }, title: "Getting started", body: "Your next setup steps, grouped the same way. Hide this card any time; the full list stays under Start." },
+      { target: { selector: '[data-tour="search"]' }, title: "Find anything", body: "Search products, customers, orders and pages. On a computer, press Ctrl+K." },
       { target: { selector: '[data-app-main] [role="tablist"]' }, title: "Pick what to see", body: "All channels, retail or wholesale. This only changes the view, never your selling settings." },
       { target: { heading: "Revenue trend" }, title: "How sales are moving", body: "Revenue over the period you choose, retail and wholesale side by side." },
       { target: { heading: "Operational signals" }, title: "What needs attention", body: "Low stock, which channel leads, and what to look at next." },

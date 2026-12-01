@@ -13,8 +13,7 @@ import {
   IconCreditCard,
   IconSettings,
   IconHome,
-  IconActivity,
-  IconChecklist,
+  IconListCheck,
   IconDots,
   IconReportAnalytics,
   IconSpeakerphone,
@@ -24,6 +23,7 @@ import {
   IconBell,
   IconHelpCircle,
   IconRocket,
+  IconWorld,
   type Icon,
 } from "@tabler/icons-react";
 import type { Feature } from "./plans";
@@ -55,77 +55,126 @@ export interface NavItem {
   feature?: Feature;
   /** Owner only (billing). */
   ownerOnly?: boolean;
+  /** One line under the label in the More menu. */
+  description?: string;
+  /** Left out of the desktop sidebar (still in the More menu). */
+  moreOnly?: boolean;
 }
 
-// Desktop sidebar, in Figma order (1889:1781; Customers per 09.01).
-export const SIDEBAR_NAV: NavItem[] = [
-  { label: "Dashboard", to: "/dashboard", icon: IconLayoutDashboard, permission: "viewDashboard" },
-  { label: "Start a Business", to: "/start-a-business", icon: IconRocket },
-  { label: "Inventory", to: "/inventory", icon: IconPackage, feature: "inventory" },
-  { label: "Sales", to: "/sales", icon: IconChartBar, feature: "orders", permission: "viewAnalytics" },
-  { label: "Orders", to: "/orders", icon: IconReceipt, feature: "orders" },
-  { label: "Customers", to: "/customers", icon: IconUsers, feature: CUSTOMERS_FEATURE, permission: CUSTOMER_PERMISSIONS.view },
-  { label: "Reports", to: "/reports", icon: IconReportAnalytics, feature: "analytics", permission: "viewAnalytics" },
-  { label: "Projects", to: "/projects", icon: IconLayoutKanban, feature: "projects" },
-  { label: "Team", to: "/settings/team", icon: IconUsersGroup, permission: "manageTeam" },
-  { label: "Online Store", to: "/store", icon: IconBuildingStore, feature: "store" },
-  { label: "BiSupplyNet", to: "/bisupplynet", icon: IconTruckDelivery, feature: "bisupplynet", permission: ["accessBiSupplyNet", "sellOnBiSupplyNet"] },
-  { label: "Wallet", to: "/wallet", icon: IconWallet, ownerOnly: true },
-  { label: "FELI AI", to: "/feli", icon: IconSparkles },
-  { label: "Social media", to: "/social", icon: IconSpeakerphone },
-  { label: "Support", to: "/support", icon: IconLifebuoy },
-  { label: "Subscription", to: "/subscription", icon: IconCreditCard, ownerOnly: true },
-  { label: "Settings", to: "/settings", icon: IconSettings },
+export type NavAreaKey = "start" | "source" | "sell" | "manage" | "understand" | "grow";
+
+export interface NavArea {
+  key: NavAreaKey;
+  label: string;
+  /** Read out with the heading ("Sell: orders, store, customers"). */
+  hint: string;
+  items: NavItem[];
+}
+
+// The six areas of BiManage (CEO review, 28 Nov): Start, Source, Sell,
+// Manage, Understand, Grow. The desktop sidebar shows them as collapsible
+// groups; the phone More menu uses the same groups. Every destination appears
+// once. The backend checklist (GET /onboarding/steps) uses the same keys.
+export const NAV_AREAS: NavArea[] = [
+  {
+    key: "start",
+    label: "Start",
+    hint: "Your dashboard and getting started",
+    items: [
+      { label: "Dashboard", to: "/dashboard", icon: IconLayoutDashboard, permission: "viewDashboard", description: "Your business at a glance" },
+      { label: "Getting started", to: "/onboarding/checklist", icon: IconListCheck, description: "Your setup checklist, step by step" },
+      { label: "Start a Business", to: "/start-a-business", icon: IconRocket, description: "CAC registration, domains and set-up help" },
+    ],
+  },
+  {
+    key: "source",
+    label: "Source",
+    hint: "Buy stock from verified suppliers",
+    items: [
+      { label: "BiSupplyNet", to: "/bisupplynet", icon: IconTruckDelivery, feature: "bisupplynet", permission: ["accessBiSupplyNet", "sellOnBiSupplyNet"], description: "Buy from trusted suppliers and receive stock" },
+    ],
+  },
+  {
+    key: "sell",
+    label: "Sell",
+    hint: "Orders, your online store and customers",
+    items: [
+      { label: "Sales", to: "/sales", icon: IconChartBar, feature: "orders", permission: "viewAnalytics", description: "Sales overview" },
+      { label: "Orders", to: "/orders", icon: IconReceipt, feature: "orders", description: "Record and track every sale" },
+      { label: "Online Store", to: "/store", icon: IconBuildingStore, feature: "store", description: "Retail store, wholesale portal and online orders" },
+      { label: "Customers", to: "/customers", icon: IconUsers, feature: CUSTOMERS_FEATURE, permission: CUSTOMER_PERMISSIONS.view, description: "Contacts, history and quick orders" },
+      { label: "Invoices", to: "/invoices", icon: IconFileInvoice, feature: "invoices", permission: "manageInvoices", description: "Bill customers and track payment" },
+    ],
+  },
+  {
+    key: "manage",
+    label: "Manage",
+    hint: "Stock, work, team, money and settings",
+    items: [
+      { label: "Inventory", to: "/inventory", icon: IconPackage, feature: "inventory", description: "Products, stock and barcodes" },
+      { label: "Projects", to: "/projects", icon: IconLayoutKanban, feature: "projects", description: "Boards, tasks and calendar" },
+      { label: "Team", to: "/settings/team", icon: IconUsersGroup, permission: "manageTeam", description: "Invite people and set access" },
+      { label: "Wallet", to: "/wallet", icon: IconWallet, ownerOnly: true, description: "Balance, payouts and transactions" },
+      { label: "Messages", to: "/messages", icon: IconMail, description: "Customer and supplier chats" },
+      { label: "Notifications", to: "/notifications", icon: IconBell, moreOnly: true, description: "Alerts and updates" },
+      { label: "Support", to: "/support", icon: IconLifebuoy, description: "Tickets and service requests" },
+      { label: "Settings", to: "/settings", icon: IconSettings, description: "Business, profile and security" },
+    ],
+  },
+  {
+    key: "understand",
+    label: "Understand",
+    hint: "Reports and answers from your data",
+    items: [
+      { label: "Reports", to: "/reports", icon: IconReportAnalytics, feature: "analytics", permission: "viewAnalytics", description: "Sales, stock and invoice reports" },
+      { label: "FELI AI", to: "/feli", icon: IconSparkles, description: "Answers from your business data" },
+    ],
+  },
+  {
+    key: "grow",
+    label: "Grow",
+    hint: "Plans, marketing, your domain and help",
+    items: [
+      { label: "Subscription", to: "/subscription", icon: IconCreditCard, ownerOnly: true, description: "Plan, credits and billing" },
+      { label: "Social media", to: "/social", icon: IconSpeakerphone, description: "Plan your posts" },
+      { label: "Store domain", to: "/store/domain", icon: IconWorld, feature: "store", description: "Your store's web address" },
+      { label: "Help centre", to: "/support/help", icon: IconHelpCircle, description: "Guides and answers" },
+    ],
+  },
 ];
 
-// Mobile tab bar (1924:1387): Home, Activity, Tasks, More.
+/** Every sidebar destination, in area order. */
+export const SIDEBAR_NAV: NavItem[] = NAV_AREAS.flatMap((a) => a.items.filter((i) => !i.moreOnly));
+
+/** The area a path belongs to (the most specific destination wins). */
+export function areaFor(pathname: string): NavAreaKey | undefined {
+  let best: { key: NavAreaKey; len: number } | undefined;
+  for (const a of NAV_AREAS)
+    for (const i of a.items)
+      if ((pathname === i.to || pathname.startsWith(`${i.to}/`)) && (!best || i.to.length > best.len)) best = { key: a.key, len: i.to.length };
+  return best?.key;
+}
+
+// Mobile tab bar (Figma "BiManage mobile bottom navigation", 26 Nov):
+// Home, Products, Orders, Store, More.
 export const MOBILE_TABS: NavItem[] = [
   { label: "Home", to: "/dashboard", icon: IconHome },
-  { label: "Activity", to: "/orders", icon: IconActivity },
-  { label: "Tasks", to: "/projects", icon: IconChecklist },
+  { label: "Products", to: "/inventory", icon: IconPackage },
+  { label: "Orders", to: "/orders", icon: IconReceipt },
+  { label: "Store", to: "/store", icon: IconBuildingStore },
   { label: "More", to: "/more", icon: IconDots },
 ];
 
 export interface MoreGroup {
+  key: NavAreaKey;
   title: string;
   items: Array<NavItem & { description: string }>;
 }
 
-// Mobile "More" tab: every section that isn't in the tab bar, grouped.
-// Same icons, plan and permission rules as the sidebar.
-export const MORE_MENU: MoreGroup[] = [
-  {
-    title: "Sell and track",
-    items: [
-      { label: "Customers", to: "/customers", icon: IconUsers, feature: CUSTOMERS_FEATURE, permission: CUSTOMER_PERMISSIONS.view, description: "Contacts, history and quick orders" },
-      { label: "Inventory", to: "/inventory", icon: IconPackage, feature: "inventory", description: "Products, stock and barcodes" },
-      { label: "Sales", to: "/sales", icon: IconChartBar, feature: "orders", permission: "viewAnalytics", description: "Sales overview" },
-      { label: "Invoices", to: "/invoices", icon: IconFileInvoice, feature: "invoices", permission: "manageInvoices", description: "Bill customers and track payment" },
-      { label: "Reports", to: "/reports", icon: IconReportAnalytics, feature: "analytics", permission: "viewAnalytics", description: "Sales, stock and invoice reports" },
-      { label: "Online Store", to: "/store", icon: IconBuildingStore, feature: "store", description: "Your shop, products and online orders" },
-      { label: "BiSupplyNet", to: "/bisupplynet", icon: IconTruckDelivery, feature: "bisupplynet", permission: ["accessBiSupplyNet", "sellOnBiSupplyNet"], description: "Buy from trusted suppliers" },
-    ],
-  },
-  {
-    title: "Work together",
-    items: [
-      { label: "Projects", to: "/projects", icon: IconLayoutKanban, feature: "projects", description: "Boards, tasks and calendar" },
-      { label: "Team", to: "/settings/team", icon: IconUsersGroup, permission: "manageTeam", description: "Invite people and set access" },
-      { label: "Messages", to: "/messages", icon: IconMail, description: "Customer and supplier chats" },
-      { label: "Notifications", to: "/notifications", icon: IconBell, description: "Alerts and updates" },
-      { label: "FELI AI", to: "/feli", icon: IconSparkles, description: "Your business assistant" },
-      { label: "Social media", to: "/social", icon: IconSpeakerphone, description: "Plan your posts" },
-    ],
-  },
-  {
-    title: "Money and account",
-    items: [
-      { label: "Wallet", to: "/wallet", icon: IconWallet, ownerOnly: true, description: "Balance, payouts and transactions" },
-      { label: "Subscription", to: "/subscription", icon: IconCreditCard, ownerOnly: true, description: "Plan, credits and billing" },
-      { label: "Settings", to: "/settings", icon: IconSettings, description: "Business, profile and security" },
-      { label: "Start a Business", to: "/start-a-business", icon: IconRocket, description: "CAC registration, domains and set-up help" },
-      { label: "Support", to: "/support", icon: IconLifebuoy, description: "Tickets and service requests" },
-      { label: "Help", to: "/support/help", icon: IconHelpCircle, description: "Guides and answers" },
-    ],
-  },
-];
+// Mobile "More" tab: every section, grouped by the six areas (Home is in the
+// tab bar). Same icons, plan and permission rules as the sidebar.
+export const MORE_MENU: MoreGroup[] = NAV_AREAS.map((a) => ({
+  key: a.key,
+  title: a.label,
+  items: a.items.filter((i) => i.to !== "/dashboard").map((i) => ({ ...i, description: i.description ?? "" })),
+})).filter((g) => g.items.length > 0);

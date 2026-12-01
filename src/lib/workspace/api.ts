@@ -24,6 +24,18 @@ export interface SetupStep {
   description: string;
   completed: boolean;
   link: string;
+  /** Which of the six areas (backend #135). Older servers leave it out. */
+  area?: string;
+  /** One of the original seven (drives completedCount / percentage). */
+  core?: boolean;
+  /** A suggestion with nothing to finish (never counted). */
+  optional?: boolean;
+}
+export interface SetupArea {
+  key: string;
+  label: string;
+  total: number;
+  completed: number;
 }
 export interface SetupSteps {
   completedCount: number;
@@ -31,6 +43,11 @@ export interface SetupSteps {
   isComplete: boolean;
   percentage: number;
   steps: SetupStep[];
+  /** Backend #135: the newer steps, counted separately from the seven. */
+  extraSteps?: SetupStep[];
+  extraCompleted?: number;
+  extraTotal?: number;
+  areas?: SetupArea[];
 }
 
 export interface StartupPackage {

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { IconArrowRight, IconCheck } from "@tabler/icons-react";
+import { IconArrowRight, IconCheck, IconSparkles } from "@tabler/icons-react";
 import { ButtonLink, Spinner, buttonClasses } from "@/components/ui";
 import { InfoStrip, IntroCard, PageTitle, Panel, Stepper, TipList } from "@/components/page/Blocks";
 import { AuthNote } from "@/components/layout/AuthLayout";
@@ -8,6 +8,7 @@ import { useBusinessProfile, useOnboardingStatus, useSetupSteps } from "@/lib/wo
 import { errorMessage } from "@/lib/api/errorMessage";
 import { cn } from "@/lib/cn";
 import { pendingNext } from "@/lib/auth/pending";
+import { buildChecklist, useChecklistHidden } from "@/lib/onboarding/checklist";
 
 const Loading = () => (
   <div className="flex justify-center py-16 text-ink-brand" role="status">
@@ -129,42 +130,70 @@ export function BusinessIdentityPage() {
 // 02.05 Setup tracker (Figma 1683:2488)
 export function ChecklistPage() {
   const steps = useSetupSteps();
+  const list = steps.data ? buildChecklist(steps.data) : null;
+  const [hidden, setHidden] = useChecklistHidden();
+  let n = 0;
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle>Your business setup checklist</PageTitle>
-      <IntroCard eyebrow="Welcome to BiManage" title="Seven small steps. One ready-to-run business.">
-        Your progress updates automatically as you finish the steps.
+      <PageTitle>Getting started</PageTitle>
+      <IntroCard eyebrow="Welcome to BiManage" title="Small steps to a ready-to-run business.">
+        Grouped the same way as your menu: Start, Source, Sell, Manage, Understand and Grow. Your progress updates by itself as you finish each step.
       </IntroCard>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Panel title="Setup progress" subtitle={steps.data ? `${steps.data.completedCount} of ${steps.data.totalSteps} complete — finish each step when you're ready.` : "Complete each step when you're ready."}>
+        <Panel
+          title="Setup progress"
+          subtitle={list && list.total ? `${list.completed} of ${list.total} complete. Finish each step when you're ready.` : steps.data ? `${steps.data.completedCount} of ${steps.data.totalSteps} complete. Finish each step when you're ready.` : "Complete each step when you're ready."}
+        >
           {steps.isLoading && <Loading />}
           {steps.error && <AuthNote tone="danger">{errorMessage(steps.error)}</AuthNote>}
-          <ol className="flex flex-col gap-2.5">
-            {steps.data?.steps.map((s, i) => (
-              <li key={s.key}>
-                <Link
-                  to={s.link}
-                  className={cn(
-                    "flex items-center gap-6 rounded-lg px-4 py-5 transition-colors",
-                    s.completed ? "bg-kpi-revenue-bg" : "bg-surface-pale hover:bg-surface-tonal"
+          <div className="flex flex-col gap-5">
+            {list?.areas.map((area) => (
+              <section key={area.key} aria-labelledby={`checklist-${area.key}`} data-checklist-area={area.key} className="flex flex-col gap-2.5">
+                <h2 id={`checklist-${area.key}`} className="flex items-center justify-between text-caption font-semibold uppercase text-ink-muted">
+                  <span>{area.label}</span>
+                  {area.total > 0 && (
+                    <span className="normal-case">
+                      {area.completed} of {area.total} done
+                    </span>
                   )}
-                >
-                  <span className={cn("w-6 text-body-lg font-semibold", s.completed ? "text-success" : "text-ink-brand")}>
-                    {s.completed ? <IconCheck aria-label="Done" className="size-5" stroke={2.5} /> : String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span className="flex-1 text-body-lg font-medium text-ink-strong">
-                    {s.label}
-                    <span className="sr-only">{s.completed ? " (done)" : " (to do)"}</span>
-                  </span>
-                  {!s.completed && <IconArrowRight aria-hidden="true" className="size-4 text-ink-brand" />}
-                </Link>
-              </li>
+                </h2>
+                <ol className="flex flex-col gap-2.5">
+                  {area.steps.map((s) => {
+                    const i = s.optional ? null : ++n;
+                    return (
+                      <li key={s.key}>
+                        <Link
+                          to={s.link}
+                          className={cn("flex items-center gap-6 rounded-lg px-4 py-5 transition-colors", s.completed ? "bg-kpi-revenue-bg" : "bg-surface-pale hover:bg-surface-tonal")}
+                        >
+                          <span className={cn("w-6 text-body-lg font-semibold", s.completed ? "text-success" : "text-ink-brand")}>
+                            {s.completed ? <IconCheck aria-label="Done" className="size-5" stroke={2.5} /> : i === null ? <IconSparkles aria-hidden="true" className="size-5" /> : String(i).padStart(2, "0")}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-body-lg font-medium text-ink-strong">
+                              {s.label}
+                              <span className="sr-only">{s.completed ? " (done)" : s.optional ? " (suggestion)" : " (to do)"}</span>
+                            </span>
+                            {s.description && <span className="block text-body-sm text-ink-muted">{s.description}</span>}
+                          </span>
+                          {!s.completed && <IconArrowRight aria-hidden="true" className="size-4 shrink-0 text-ink-brand" />}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
             ))}
-          </ol>
+          </div>
           {steps.data?.isComplete && (
             <ButtonLink to="/dashboard" fullWidth className="mt-5">
               Go to your dashboard
             </ButtonLink>
+          )}
+          {steps.data && (
+            <button type="button" onClick={() => setHidden(!hidden)} className="mt-4 text-body-sm font-semibold text-ink-brand hover:underline">
+              {hidden ? "Show the checklist on my dashboard" : "Hide the checklist from my dashboard"}
+            </button>
           )}
         </Panel>
         <TipList
@@ -173,7 +202,7 @@ export function ChecklistPage() {
             { title: "Set up your identity", body: "Your profile details appear on your invoices, store and marketplace account." },
             { title: "Build your catalogue", body: "Products power your orders, stock tracking and online storefront." },
             { title: "Make your first sale", body: "Creating your first order connects sales with inventory." },
-            { title: "Go live at your pace", body: "Continue your setup later from this tracker." },
+            { title: "Go live at your pace", body: "Continue your setup later from Getting started in the menu." },
           ]}
         />
       </div>

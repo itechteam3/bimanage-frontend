@@ -99,7 +99,7 @@ describe("guided tour on a page", () => {
     renderApp("/dashboard");
     const user = userEvent.setup();
     const tour = await screen.findByRole("dialog", { name: /welcome to your dashboard/i }, { timeout: 9000 });
-    const total = Number(within(tour).getByText(/^1\/\d$/).textContent!.split("/")[1]);
+    const total = Number(within(tour).getByText(/^1\/\d+$/).textContent!.split("/")[1]);
     expect(total).toBeGreaterThanOrEqual(3);
     expect(within(tour).getByText(/step 1 of/i)).toBeInTheDocument();
     expect(within(tour).queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
@@ -110,7 +110,7 @@ describe("guided tour on a page", () => {
     expect(within(screen.getByRole("dialog")).getByText(`1/${total}`)).toBeInTheDocument();
     for (let n = 1; n < total; n++) await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Next" }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Done" }));
-    await waitFor(() => expect(last("PUT /tours/dashboard")?.body).toEqual({ status: "completed", version: 2 }));
+    await waitFor(() => expect(last("PUT /tours/dashboard")?.body).toEqual({ status: "completed", version: 3 }));
     expect(screen.queryByRole("dialog", { name: /dashboard|numbers|help/i })).not.toBeInTheDocument();
   });
 
@@ -119,12 +119,12 @@ describe("guided tour on a page", () => {
     const user = userEvent.setup();
     await screen.findByRole("dialog", { name: /welcome to your dashboard/i }, { timeout: 9000 });
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(last("PUT /tours/dashboard")?.body).toEqual({ status: "skipped", version: 2 }));
+    await waitFor(() => expect(last("PUT /tours/dashboard")?.body).toEqual({ status: "skipped", version: 3 }));
     expect(screen.queryByRole("dialog", { name: /welcome/i })).not.toBeInTheDocument();
   });
 
   it("doesn't come back once finished, and Help → Show me around replays it", async () => {
-    fb.handlers["GET /tours"] = () => [200, { tours: { dashboard: { status: "completed", version: 2 } } }];
+    fb.handlers["GET /tours"] = () => [200, { tours: { dashboard: { status: "completed", version: 3 } } }];
     renderApp("/dashboard");
     const user = userEvent.setup();
     const help = (await screen.findAllByRole("button", { name: "Help" }))[0]!;
@@ -134,7 +134,7 @@ describe("guided tour on a page", () => {
     await user.click(screen.getByRole("menuitem", { name: /show me around/i }));
     const tour = await screen.findByRole("dialog", { name: /welcome to your dashboard/i }, { timeout: 9000 });
     await user.click(within(tour).getByRole("button", { name: "Close tour" }));
-    await waitFor(() => expect(last("PUT /tours/dashboard")?.body).toEqual({ status: "skipped", version: 2 }));
+    await waitFor(() => expect(last("PUT /tours/dashboard")?.body).toEqual({ status: "skipped", version: 3 }));
   });
 
   it("never pops up when progress can't be loaded", async () => {
