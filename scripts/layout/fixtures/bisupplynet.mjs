@@ -1,7 +1,7 @@
 const PREMIUM = { plan: "premium", status: "active", features: { bisupplynet: true, bisupplynetSell: true, messages: true } };
 const SUPPLIER = { _id: "w1", businessName: "Apex Agro Supplies", category: "agricultural_food", categories: ["agricultural_food"], state: "Lagos", city: "Ikeja", trustScore: 94, averageRating: 4.8, totalReviews: 37, deliveryCapability: "state", deliveryTimeline: "3-5 business days" };
 const DETAIL = (over = {}) => ({ ...SUPPLIER, completedOrders: 128, rating: { average: 4.8, count: 37 }, responseTime: 4, memberSince: "2026-01-01", cacVerified: true, activityMetrics: { totalOrders: 130, completedOrders: 128, completionRate: 98, disputeRate: 1, refundedOrders: 0, trustScore: 94 }, ...over });
-const PRODUCT = { _id: "p1", name: "Premium rice 50kg", description: "Long grain rice", category: "agricultural_food", images: [], pricePerUnit: 64000, minimumOrderQuantity: 10, unit: "bags", availableQuantity: 100, deliveryCapability: "state", isAvailable: true, wholesaler: SUPPLIER };
+const PRODUCT = { _id: "p1", name: "Premium rice 50kg", description: "Long grain rice", category: "agricultural_food", images: [], pricePerUnit: 64000, minimumOrderQuantity: 10, unit: "bags", availableQuantity: 100, deliveryCapability: "state", isAvailable: true, wholesaler: SUPPLIER, priceTiers: [{ minQty: 50, pricePerUnit: 60000 }, { minQty: 100, pricePerUnit: 58000 }] };
 const ORDER = {
   _id: "o1",
   trackingNo: "BSN-0812",
@@ -63,7 +63,7 @@ const DISPUTE = (over = {}) => ({
 
 const STANDARD = { plan: "standard", status: "active", features: { bisupplynet: true, bisupplynetSell: false } };
 const FREE = { plan: "freemium", status: "active", features: { bisupplynet: false, bisupplynetSell: false } };
-const S_PRODUCT = { _id: "p1", name: "Premium rice 50kg", description: "Long grain rice, 50kg bags", category: "agricultural_food", images: [], pricePerUnit: 64000, minimumOrderQuantity: 10, unit: "bag", availableQuantity: 100, deliveryCapability: "state", isAvailable: true, wholesaler: "w1" };
+const S_PRODUCT = { _id: "p1", name: "Premium rice 50kg", description: "Long grain rice, 50kg bags", category: "agricultural_food", images: [], pricePerUnit: 64000, minimumOrderQuantity: 10, unit: "bag", availableQuantity: 100, deliveryCapability: "state", isAvailable: true, wholesaler: "w1", priceTiers: [{ minQty: 50, pricePerUnit: 60000 }, { minQty: 100, pricePerUnit: 58000 }] };
 const PROFILE = (over = {}) => ({
   _id: "w1",
   businessName: "Apex Agro Supplies Ltd",
@@ -120,7 +120,8 @@ export const BSN_ROUTES = {
   "GET /api/bisupplynet/products": page("products", [PRODUCT, PRODUCT2]),
   "GET /api/bisupplynet/products/p1": PRODUCT,
   "GET /api/bisupplynet/orders/my-orders": [{ ...ORDER, product: { name: "Premium rice 50kg", images: [] }, wholesaler: { _id: "w1", businessName: "Apex Agro Supplies" }, escrow: DETAIL_ORDER().escrow }],
-  "GET /api/bisupplynet/orders/o1": DETAIL_ORDER(),
+  "GET /api/bisupplynet/orders/o1": DETAIL_ORDER({ allowedActions: ["confirm_delivery", "dispute", "message"] }, { status: "delivered", deliveredAt: "2026-11-12T09:00:00Z", pricePerUnit: 60000, tierMinQty: 50, basePricePerUnit: 64000 }),
+  "GET /api/bisupplynet/products/p1/quote": { quantity: 10, pricePerUnit: 64000, tierMinQty: null, totalAmount: 640000, savings: 0, nextTier: { minQty: 50, pricePerUnit: 60000, moreUnits: 40 }, basePricePerUnit: 64000, priceTiers: [{ minQty: 50, pricePerUnit: 60000 }, { minQty: 100, pricePerUnit: 58000 }], ok: true, problems: [] },
   "GET /api/disputes/my-disputes": [DISPUTE()],
   "GET /api/disputes/d1": DISPUTE(),
   "GET /api/bisupplynet/my-profile": PROFILE({ status: "verified", verificationStatus: "verified" }),

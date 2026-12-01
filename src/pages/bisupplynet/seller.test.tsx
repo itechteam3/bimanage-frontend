@@ -183,7 +183,7 @@ describe("listings", () => {
     expect(await screen.findByText("price-list.pdf isn't a JPG, PNG or WebP photo.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Publish listing" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/bisupplynet/sell/listings"));
-    expect(last("POST /bisupplynet/products")?.body).toEqual({ name: "Premium rice 50kg", description: "Long grain rice, 50kg bags", category: "agricultural_food", pricePerUnit: 64000, unit: "bag", minimumOrderQuantity: 10, availableQuantity: 100, isAvailable: true });
+    expect(last("POST /bisupplynet/products")?.body).toEqual({ name: "Premium rice 50kg", description: "Long grain rice, 50kg bags", category: "agricultural_food", pricePerUnit: 64000, unit: "bag", minimumOrderQuantity: 10, availableQuantity: 100, isAvailable: true, priceTiers: [] });
     expect(fb.calls.filter((c) => c.key === "POST /upload/supply-product/np1")).toHaveLength(1);
   });
 

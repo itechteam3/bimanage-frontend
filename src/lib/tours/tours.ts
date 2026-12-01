@@ -223,12 +223,50 @@ export const TOURS: Tour[] = [
     // /bisupplynet sends buyers here.
     paths: ["/bisupplynet/suppliers"],
     name: "BiSupplyNet",
-    version: 1,
+    version: 2,
     steps: [
       { title: "Welcome to BiSupplyNet", body: "Buy stock from verified suppliers. Your payment is held safely until the order arrives." },
       { target: { selector: '[data-app-main] [role="search"], [data-app-main] form' }, title: "Find the right supplier", body: "Filter by category, state and trust score, or search by name." },
-      { target: { heading: "Verified wholesale partners" }, title: "Verified suppliers", body: "Every supplier here is checked by BiTechTeam. Open one to see their products and reviews." },
-      { target: { text: "Explore products" }, title: "Browse products", body: "Compare products and wholesale prices across suppliers, then order in a few taps." },
+      { target: { heading: "Suppliers for your next restock" }, title: "Verified suppliers", body: "Every supplier here is checked by BiTechTeam. Open one to see their products and reviews." },
+      { target: { text: "Browse products" }, title: "Browse products", body: "Compare wholesale prices across suppliers. Bigger orders can unlock cheaper bulk prices." },
+      HELP,
+    ],
+  },
+  {
+    id: "bisupplynet-checkout",
+    paths: ["/bisupplynet/checkout/:productId"],
+    name: "Buying from a supplier",
+    version: 1,
+    steps: [
+      { title: "Buy stock from a supplier", body: "Choose a quantity, add delivery details and pay into protected escrow." },
+      { target: { selector: '[data-app-main] input[name="quantity"]' }, title: "Choose your quantity", body: "Start from the minimum order. Your price and total update as you type." },
+      { target: { selector: '[data-app-main] [aria-label="Price tiers"]' }, title: "Bulk prices", body: "Order more to pay less per unit. Your current price is marked." },
+      { target: { text: "Review procurement order" }, title: "Review and pay", body: "Check the total, then pay. The supplier is paid only after delivery." },
+      HELP,
+    ],
+  },
+  {
+    id: "bisupplynet-listings",
+    paths: ["/bisupplynet/sell/listings"],
+    name: "Wholesale listings",
+    version: 1,
+    steps: [
+      { title: "Your wholesale listings", body: "Publish products for other businesses, with a minimum order and bulk prices." },
+      { target: { text: "Add product listing" }, title: "Add a listing", body: "Set the base price, minimum order, stock and up to 5 cheaper price tiers." },
+      { target: { heading: "Your wholesale catalogue" }, title: "Your catalogue", body: "Edit, hide or delete listings. Hidden listings can't be ordered; open orders carry on." },
+      HELP,
+    ],
+  },
+  {
+    id: "bisupplynet-receive",
+    paths: ["/bisupplynet/orders/:id/receive"],
+    name: "Receive and allocate stock",
+    version: 1,
+    steps: [
+      { title: "Receive your goods", body: "Check the delivery, then add what you accepted to your inventory in one step." },
+      { target: { heading: "Received quantity" }, title: "Count what arrived", body: "Enter the units in good condition. Report anything missing or damaged on the order." },
+      { target: { heading: "Allocate to your selling channels" }, title: "Choose where it sells", body: "Retail, wholesale or both, from one shared stock balance. Set prices now or later." },
+      { target: { text: "Review received stock" }, title: "Add to inventory", body: "Check the summary, then add the stock. Each order can be added once." },
       HELP,
     ],
   },
@@ -275,10 +313,18 @@ export const TOURS: Tour[] = [
   },
 ];
 
+/** Does a path match a tour path? Exact, except ":name" matches any one segment. */
+const matches = (pattern: string, path: string) => {
+  if (!pattern.includes(":")) return pattern === path;
+  const a = pattern.split("/");
+  const b = path.split("/");
+  return a.length === b.length && a.every((seg, i) => (seg.startsWith(":") ? Boolean(b[i]) : seg === b[i]));
+};
+
 /** The tour for a path, if it has one. */
 export const tourFor = (pathname: string) => {
   const p = pathname.replace(/\/+$/, "") || "/";
-  return TOURS.find((t) => t.paths.includes(p));
+  return TOURS.find((t) => t.paths.some((x) => matches(x, p)));
 };
 
 export type TourState = Record<string, { status: "completed" | "skipped"; version: number; at?: string | null }>;

@@ -1,12 +1,13 @@
 import { TestPaymentBadge, isTestPayment } from "@/components/feedback/TestPaymentBadge";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { IconBuildingWarehouse, IconShieldCheck, IconStarFilled, IconStar } from "@tabler/icons-react";
 import { Button, ButtonLink, Dialog, EmptyState, Field, SelectInput, Status, TextArea, TextInput } from "@/components/ui";
-import { HelpPanel, Panel } from "@/components/page/Blocks";
+import { Panel } from "@/components/page/Blocks";
 import { ErrorNote } from "@/components/feedback/ErrorNote";
 import { applyFieldErrors, errorMessage } from "@/lib/api/errorMessage";
 import { useUrlState } from "@/lib/nav/useUrlState";
@@ -18,7 +19,9 @@ import {
   CATEGORIES,
   DELIVERY,
   categoryLabel,
+  bsnKeys,
   deliveryLabel,
+  fetchQuote,
   orderStatus,
   responseLabel,
   startPayment,
@@ -28,6 +31,7 @@ import {
   usePlaceOrder,
   useProduct,
   useProducts,
+  useQuote,
   useRequestConnection,
   useSupplier,
   useSupplierProducts,
@@ -37,6 +41,8 @@ import {
   type SupplyProduct,
 } from "@/lib/bisupplynet/api";
 import { BsnTabs, FactsPanel, Heading, Intro, Loading, Pager, ProtectionBox, RecordRows, isNigerianPhone, useBsnAccess } from "./shared";
+import { lowestTierPrice } from "@/lib/bisupplynet/tiers";
+import { QuoteNote, SupplyPriceTable } from "./tiers";
 
 const place = (s?: Pick<Supplier, "city" | "state"> | null) => [s?.city, s?.state].filter(Boolean).join(", ");
 const supplierOf = (p: SupplyProduct) => (typeof p.wholesaler === "object" ? p.wholesaler : null);
@@ -84,18 +90,18 @@ export function SuppliersPage() {
   return (
     <div className="flex flex-col gap-6">
       <Heading
-        title="Find wholesale suppliers"
-        subtitle="Compare verified sellers by category, reputation and location."
+        title="Find stock for your business"
+        subtitle="Discover verified suppliers and compare wholesale products, pricing and minimum quantities."
         action={
           <ButtonLink to="/bisupplynet/products" size="md">
-            Explore products
+            Browse products
           </ButtonLink>
         }
       />
       <BsnTabs />
-      <Intro>Buyer payments are held securely in escrow until delivery is confirmed.</Intro>
+      <Intro>Buy from verified wholesale partners and track each order in one place.</Intro>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,2.3fr)_minmax(0,1fr)]">
-        <Panel title="Verified wholesale partners" subtitle="Filter by category, location and trust score.">
+        <Panel title="Suppliers for your next restock" subtitle="Compare supplier trust, location, product availability and order minimums.">
           <form role="search" onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <Field label="Search">
               <TextInput type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Search supplier or product" />
@@ -167,11 +173,12 @@ export function SuppliersPage() {
           </div>
         </Panel>
         <FactsPanel
+          title="Buyer information"
           items={[
-            ["Buyer protection", "Secure escrow payment"],
-            ["Trust score", "Fulfilment reliability"],
-            ["Marketplace", `${CATEGORIES.length} supply categories`],
-            ["After delivery", "Rate the supplier"],
+            ["Payment protection", "Protected escrow payment"],
+            ["Supplier trust", "Order fulfilment history"],
+            ["Product range", `${CATEGORIES.length} wholesale categories`],
+            ["After delivery", "Add it to your stock, then review your supplier"],
           ]}
         />
       </div>
@@ -282,7 +289,7 @@ export function SupplierProfilePage() {
                   key: p._id,
                   cells: [
                     p.name,
-                    naira(p.pricePerUnit),
+                    lowestTierPrice(p.priceTiers) !== null ? `${naira(p.pricePerUnit)} • bulk from ${naira(lowestTierPrice(p.priceTiers))}` : naira(p.pricePerUnit),
                     `Minimum ${count(p.minimumOrderQuantity)} ${p.unit}`,
                     p.availableQuantity >= p.minimumOrderQuantity ? (
                       <Link key="o" to={`/bisupplynet/checkout/${p._id}`} className="font-semibold hover:underline">
@@ -569,7 +576,7 @@ export function ProductsPage() {
                         ) : (
                           ""
                         ),
-                        naira(p.pricePerUnit),
+                        lowestTierPrice(p.priceTiers) !== null ? `${naira(p.pricePerUnit)} • bulk from ${naira(lowestTierPrice(p.priceTiers))}` : naira(p.pricePerUnit),
                         `MOQ ${count(p.minimumOrderQuantity)}`,
                       ],
                     };
@@ -616,21 +623,53 @@ const checkoutSchema = (p: SupplyProduct) =>
   });
 type CheckoutForm = { quantity: number; deliveryAddress: string; receivingBusiness: string; contactPhone: string };
 
+/** The quantity a moment after typing stops, so the price isn't asked for on every key. */
+function useSettled(value: number, ms = 300) {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return v;
+}
+
 function Checkout({ p }: { p: SupplyProduct }) {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const sup = supplierOf(p);
   const placeOrder = usePlaceOrder();
-  const [review, setReview] = useState<CheckoutForm | null>(null);
+  const [review, setReview] = useState<{ form: CheckoutForm; total: number } | null>(null);
+  const [pricing, setPricing] = useState(false);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const { register, handleSubmit, control, setError: setFieldError, formState } = useForm<CheckoutForm>({
+  const { register, handleSubmit, control, setValue, setError: setFieldError, formState } = useForm<CheckoutForm>({
     resolver: zodResolver(checkoutSchema(p)),
     defaultValues: { quantity: p.minimumOrderQuantity, deliveryAddress: "", receivingBusiness: "", contactPhone: "" },
   });
-  const qty = Number(useWatch({ control, name: "quantity" })) || 0;
-  const total = qty * p.pricePerUnit;
+  const typedQty = Number(useWatch({ control, name: "quantity" }));
+  const qty = Number.isInteger(typedQty) && typedQty > 0 ? typedQty : 0;
+  const settled = useSettled(qty);
+  // Prices come from the server only: the tier reached, the total and the saving.
+  const quote = useQuote(p._id, settled);
+  const current = quote.data && quote.data.quantity === qty ? quote.data : undefined;
   const e = formState.errors;
   const soldOut = !p.isAvailable || p.availableQuantity < p.minimumOrderQuantity;
+  const unit = p.unit;
+
+  // Review uses a fresh quote for exactly this quantity.
+  const toReview = handleSubmit(async (v) => {
+    setError(null);
+    setPricing(true);
+    try {
+      const n = Number(v.quantity);
+      const q = await qc.fetchQuery({ queryKey: bsnKeys.quote(p._id, n), queryFn: () => fetchQuote(p._id, n), staleTime: 30_000 });
+      if (!q.ok && q.problems[0]) setFieldError("quantity", { message: q.problems[0].message }, { shouldFocus: true });
+      else setReview({ form: v, total: q.totalAmount });
+    } catch (err) {
+      setError(err);
+    }
+    setPricing(false);
+  });
 
   const pay = async (v: CheckoutForm) => {
     setError(null);
@@ -662,8 +701,8 @@ function Checkout({ p }: { p: SupplyProduct }) {
   return (
     <div className="flex flex-col gap-6">
       <Heading
-        title="Place a wholesale order"
-        subtitle="Review your bulk purchase and protected payment."
+        title="Purchase stock from a supplier"
+        subtitle="Confirm supplier terms, quantity, delivery details and protected payment."
         action={
           sup ? (
             <ButtonLink to={`/bisupplynet/suppliers/${sup._id}`} size="md">
@@ -672,23 +711,33 @@ function Checkout({ p }: { p: SupplyProduct }) {
           ) : undefined
         }
       />
-      <Intro>Escrow is held until the buyer confirms goods received.</Intro>
+      <Intro>Check the minimum order and delivery terms before placing the order.</Intro>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <form noValidate onSubmit={handleSubmit((v) => setReview(v))} className="flex min-w-0 flex-col gap-5">
-          <Panel title="Order and delivery details" subtitle={sup ? `Supplier: ${sup.businessName} • Verified.` : undefined}>
+        <form noValidate onSubmit={(ev) => void toReview(ev)} className="flex min-w-0 flex-col gap-5">
+          <Panel title="Procurement and delivery details" subtitle={sup ? `Supplier: ${sup.businessName} • Verified.` : undefined}>
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-x-10 md:gap-y-6">
               <Field label="Product">
                 <TextInput value={p.name} readOnly />
               </Field>
               <Field label="Unit price">
-                <TextInput value={naira(p.pricePerUnit)} readOnly />
+                <TextInput value={current ? naira(current.pricePerUnit) : ""} placeholder={qty ? "Working it out…" : ""} readOnly />
               </Field>
-              <Field label={`Quantity • min ${count(p.minimumOrderQuantity)}`} required error={e.quantity?.message} hint={`${count(p.availableQuantity)} ${p.unit} in stock`}>
+              <Field label={`Quantity • min ${count(p.minimumOrderQuantity)}`} required error={e.quantity?.message} hint={`${count(p.availableQuantity)} ${unit} in stock`}>
                 <TextInput type="number" inputMode="numeric" min={p.minimumOrderQuantity} max={p.availableQuantity} step={1} {...register("quantity")} />
               </Field>
               <Field label="Items total">
-                <TextInput value={naira(total)} readOnly aria-live="polite" />
+                <TextInput value={current ? naira(current.totalAmount) : ""} placeholder={qty ? "Working it out…" : ""} readOnly aria-live="polite" />
               </Field>
+              <div className="flex min-w-0 flex-col gap-4 md:col-span-2">
+                <QuoteNote
+                  quote={qty ? current ?? quote.data : undefined}
+                  unit={unit}
+                  loading={quote.isFetching || settled !== qty}
+                  failed={Boolean(quote.error)}
+                  onAddMore={(n) => setValue("quantity", n, { shouldValidate: true, shouldDirty: true })}
+                />
+                <SupplyPriceTable listing={p} reached={current ? current.tierMinQty : undefined} />
+              </div>
               <Field label="Delivery address" required error={e.deliveryAddress?.message}>
                 <TextInput autoComplete="street-address" placeholder="For example: 14 Adebayo Street, Yaba" {...register("deliveryAddress")} />
               </Field>
@@ -708,29 +757,34 @@ function Checkout({ p }: { p: SupplyProduct }) {
           </Panel>
           <ErrorNote error={error} fallback="We couldn't place your order. Please try again." />
           {soldOut && <p className="text-body-sm text-danger">This product doesn't have enough stock for an order right now.</p>}
-          <Button type="submit" className="md:self-end md:px-10" disabled={soldOut}>
-            Review and pay
+          <Button type="submit" className="md:self-end md:px-10" disabled={soldOut} loading={pricing} loadingText="Checking the price…">
+            Review procurement order
           </Button>
         </form>
-        <HelpPanel
+        <FactsPanel
+          title="Order requirements"
           items={[
-            ["Escrow amount", naira(total)],
-            ["Buyer protection", "Held until delivery confirmed"],
-            ["Supplier update", "Due within 48 hours of payment"],
-            ["After payment", "Track the order"],
+            ["Payment protection", current ? naira(current.totalAmount) : "Shown once you choose a quantity"],
+            ["Buyer protection", "Held until delivery is confirmed"],
+            ["Supplier response", "Update due within 48 hours of payment"],
+            ["After payment", "Track the procurement order"],
           ]}
-          callout={{ title: "Order evidence", body: "Keep order updates, delivery details and messages together. Every step shows on the order page." }}
-        />
+        >
+          <div className="rounded-xl border border-line-card bg-surface-card p-4">
+            <p className="text-caption font-semibold uppercase text-ink-brand">Order record</p>
+            <p className="mt-2 text-body-sm text-ink-strong">Keep supplier messages, delivery details and order evidence together. Every step shows on the order page.</p>
+          </div>
+        </FactsPanel>
       </div>
       <Dialog
         open={Boolean(review)}
         onClose={() => (paying ? undefined : setReview(null))}
         dismissible={!paying}
         icon={<IconShieldCheck className="size-7" />}
-        title={`Pay ${naira(review ? Number(review.quantity) * p.pricePerUnit : 0)} into escrow?`}
+        title={`Pay ${naira(review?.total ?? 0)} into escrow?`}
         description={
           review
-            ? `${count(Number(review.quantity))} ${p.unit} of ${p.name}${sup ? ` from ${sup.businessName}` : ""}. We hold the stock for you for 24 hours while you pay. BiManage keeps your payment safe until you confirm the goods arrived.`
+            ? `${count(Number(review.form.quantity))} ${unit} of ${p.name}${sup ? ` from ${sup.businessName}` : ""}. We hold the stock for you for 24 hours while you pay. BiManage keeps your payment safe until you confirm the goods arrived.`
             : undefined
         }
         actions={
@@ -738,7 +792,7 @@ function Checkout({ p }: { p: SupplyProduct }) {
             <Button variant="outlined" disabled={paying} onClick={() => setReview(null)}>
               Change order
             </Button>
-            <Button loading={paying} loadingText="Opening payment…" onClick={() => review && void pay(review)}>
+            <Button loading={paying} loadingText="Opening payment…" onClick={() => review && void pay(review.form)}>
               Pay securely
             </Button>
           </>

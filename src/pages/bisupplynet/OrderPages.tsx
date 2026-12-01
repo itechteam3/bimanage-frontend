@@ -42,13 +42,19 @@ import {
   type DisputeSummary,
   type OrderDetail,
   type Resolution,
+  type SupplyOrder,
   type VerifyResult,
 } from "@/lib/bisupplynet/api";
+import { useCan } from "@/lib/auth/useCan";
 import { useQueryClient } from "@tanstack/react-query";
 import { BsnTabs, FactsPanel, Heading, Intro, Loading, ProtectionBox, RecordRows, SellTabs, SummaryRows, dateTime } from "./shared";
 
 const unitsOf = (d: OrderDetail) => `${count(d.order.quantity)} ${d.product.unit ?? (d.order.quantity === 1 ? "unit" : "units")}`;
 const messageLink = (d: { conversationId: string | null }) => (d.conversationId ? `/messages/${d.conversationId}` : "/messages");
+/** What the price tier saved on this order, from the prices the server stored on it (0 at the base price). */
+const tierSaving = (o: SupplyOrder) => (o.tierMinQty && o.basePricePerUnit && o.basePricePerUnit > o.pricePerUnit ? Math.round((o.basePricePerUnit - o.pricePerUnit) * o.quantity * 100) / 100 : 0);
+/** Delivered goods can go into inventory (POST /orders/:id/receive). */
+export const receivable = (o: SupplyOrder) => o.status === "delivered" || o.status === "completed" || o.isDeliveryConfirmed;
 
 // ── 10.08 Order tracking (buyer and seller), 10.07 after payment ─────────
 
@@ -239,6 +245,8 @@ function OrderTracking({ d }: { d: OrderDetail }) {
                 ? ([["Buyer", d.buyer?.businessName || d.buyer?.name || "The buyer"]] as Array<[string, ReactNode]>)
                 : ([["Seller", d.seller ? <Link key="s" className="text-ink-brand hover:underline" to={`/bisupplynet/suppliers/${d.seller._id}`}>{d.seller.businessName}</Link> : "Your supplier"]] as Array<[string, ReactNode]>)),
               ["Quantity", `${unitsOf(d)} of ${d.product.name}`],
+              ["Price per unit", o.tierMinQty ? `${naira(o.pricePerUnit)} • bulk price from ${count(o.tierMinQty)}` : naira(o.pricePerUnit)],
+              ...(tierSaving(o) > 0 ? ([["Bulk saving", `${naira(tierSaving(o))} off the ${naira(o.basePricePerUnit)} base price`]] as Array<[string, ReactNode]>) : []),
               ["Order total", naira(o.totalAmount)],
               ["Escrow", `${d.escrow.moneyState}${d.escrow.heldAmount ? ` • ${naira(d.escrow.heldAmount)} held` : ""}`],
               ...(seller && d.escrow.sellerShare !== undefined
@@ -288,7 +296,9 @@ function BuyerActions({ d }: { d: OrderDetail }) {
   };
 
   const confirmable = d.order.isPaid && d.escrow.status === "held" && ["shipped", "delivered"].includes(d.order.status);
-  const any = actions.has("pay") || actions.has("confirm_delivery") || actions.has("dispute") || actions.has("review") || d.dispute;
+  const canStock = useCan("manageInventory");
+  const receive = receivable(d.order) && canStock;
+  const any = actions.has("pay") || actions.has("confirm_delivery") || actions.has("dispute") || actions.has("review") || d.dispute || receive;
 
   return (
     <Panel title="Available actions">
@@ -307,6 +317,11 @@ function BuyerActions({ d }: { d: OrderDetail }) {
             </Button>
           )}
           {actions.has("confirm_delivery") && <ButtonLink to={`/bisupplynet/orders/${id}/confirm`}>Confirm received goods</ButtonLink>}
+          {receive && (
+            <ButtonLink to={`/bisupplynet/orders/${id}/receive`} variant={actions.has("confirm_delivery") ? "outlined" : undefined}>
+              Add to inventory
+            </ButtonLink>
+          )}
           {actions.has("dispute") && (
             <ButtonLink to={`/bisupplynet/orders/${id}/dispute`} variant="outlined">
               Report a problem
