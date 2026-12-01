@@ -24,6 +24,10 @@ import {
   IconHelpCircle,
   IconRocket,
   IconWorld,
+  IconShieldCheck,
+  IconHistory,
+  IconUserCheck,
+  IconWorldUpload,
   type Icon,
 } from "@tabler/icons-react";
 import type { Feature } from "./plans";
@@ -102,6 +106,8 @@ export const NAV_AREAS: NavArea[] = [
       { label: "Sales", to: "/sales", icon: IconChartBar, feature: "orders", permission: "viewAnalytics", description: "Sales overview" },
       { label: "Orders", to: "/orders", icon: IconReceipt, feature: "orders", description: "Record and track every sale" },
       { label: "Online Store", to: "/store", icon: IconBuildingStore, feature: "store", description: "Retail store, wholesale portal and online orders" },
+      { label: "Wholesale buyers", to: "/store/wholesale/buyers", icon: IconUserCheck, feature: "store", description: "Approve and invite trade buyers" },
+      { label: "Wholesale publishing", to: "/store/wholesale/publish", icon: IconWorldUpload, feature: "store", description: "Readiness checklist and publish your portal" },
       { label: "Customers", to: "/customers", icon: IconUsers, feature: CUSTOMERS_FEATURE, permission: CUSTOMER_PERMISSIONS.view, description: "Contacts, history and quick orders" },
       { label: "Invoices", to: "/invoices", icon: IconFileInvoice, feature: "invoices", permission: "manageInvoices", description: "Bill customers and track payment" },
     ],
@@ -128,6 +134,8 @@ export const NAV_AREAS: NavArea[] = [
     items: [
       { label: "Reports", to: "/reports", icon: IconReportAnalytics, feature: "analytics", permission: "viewAnalytics", description: "Sales, stock and invoice reports" },
       { label: "FELI AI", to: "/feli", icon: IconSparkles, description: "Answers from your business data" },
+      { label: "What FELI can see", to: "/feli/data-access", icon: IconShieldCheck, description: "Choose the data FELI may use" },
+      { label: "FELI history", to: "/feli/history", icon: IconHistory, description: "What FELI used and did" },
     ],
   },
   {

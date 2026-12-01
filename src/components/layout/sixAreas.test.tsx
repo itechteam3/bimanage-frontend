@@ -100,10 +100,22 @@ describe("sidebar", () => {
     await user.click(sell);
     expect(sell).toHaveAttribute("aria-expanded", "false");
     expect(group).not.toBeVisible();
-    expect(JSON.parse(localStorage.getItem("bimanage.nav.collapsed")!)).toEqual(["sell"]);
+    expect(JSON.parse(localStorage.getItem("bimanage.nav.collapsed")!)).toEqual(["grow", "sell"]);
     // The area holding the current page is in the Start group, still open.
     expect(within(nav).getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Getting started" })).toHaveAttribute("href", "/onboarding/checklist");
+  });
+
+  it("Grow starts folded; wholesale and FELI sub-pages are in the nav", async () => {
+    renderApp("/dashboard");
+    await screen.findByRole("heading", { level: 1, name: /dashboard$/i });
+    const nav = screen.getAllByRole("navigation", { name: "Main" })[0]!;
+    expect(within(nav).getByRole("button", { name: /^Grow/ })).toHaveAttribute("aria-expanded", "false");
+    expect(within(nav).getByRole("button", { name: /^Sell/ })).toHaveAttribute("aria-expanded", "true");
+    expect(within(nav).getByRole("link", { name: "Wholesale buyers" })).toHaveAttribute("href", "/store/wholesale/buyers");
+    expect(within(nav).getByRole("link", { name: "Wholesale publishing" })).toHaveAttribute("href", "/store/wholesale/publish");
+    expect(within(nav).getByRole("link", { name: "What FELI can see" })).toHaveAttribute("href", "/feli/data-access");
+    expect(within(nav).getByRole("link", { name: "FELI history" })).toHaveAttribute("href", "/feli/history");
   });
 
   it("opening a page in a folded area unfolds it", async () => {
