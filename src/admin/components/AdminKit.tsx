@@ -325,12 +325,12 @@ export function ReasonDialog({ open, onClose, title, description, label, confirm
 export function AdminName({ name, email, avatar, role, small }: { name?: string | null; email?: string | null; avatar?: string | null; role?: string | null; small?: boolean }) {
   const label = name || email || "—";
   return (
-    <span className="inline-flex min-w-0 items-center gap-2">
+    <span className="inline-flex min-w-0 max-w-full items-center gap-2">
       {(name || email) && <Avatar name={name || email} src={avatar} className={small ? "size-6 text-label" : undefined} />}
       <span className="min-w-0 break-words">
         {label}
         {role ? ` (${words(role)})` : ""}
-        {name && email ? <span className="block text-body-sm text-ink-muted">{email}</span> : null}
+        {name && email ? <span className="block text-body-sm text-ink-muted [overflow-wrap:anywhere]">{email}</span> : null}
       </span>
     </span>
   );

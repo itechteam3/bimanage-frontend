@@ -78,7 +78,7 @@ export function ChannelPricingEditor({
   const setTier = (i: number, patch: Partial<TierDraft>) => set({ tiers: value.tiers.map((t, n) => (n === i ? { ...t, ...patch } : t)) });
   const showWholesale = wholesaleAvailable || value.wholesaleEnabled;
   return (
-    <fieldset className="flex flex-col gap-5 rounded-lg border border-line-card p-4 lg:p-[18px]">
+    <fieldset className="flex min-w-0 flex-col gap-5 rounded-lg border border-line-card p-4 lg:p-[18px]">
       <legend className="px-1 text-card-heading text-ink-strong">Channel selling settings</legend>
       {errors.channels && <p role="alert" className="text-body-sm text-danger">{errors.channels}</p>}
 

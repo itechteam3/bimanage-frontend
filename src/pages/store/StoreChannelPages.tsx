@@ -159,8 +159,8 @@ function TierList({ tiers }: { tiers: VolumeTier[] }) {
   return (
     <ul className="flex flex-col gap-2">
       {tierRanges(tiers).map((t) => (
-        <li key={t.minQty} className="flex items-center justify-between gap-3 rounded-md border border-line-card bg-surface-card px-3 py-2 text-caption">
-          <span className="text-ink-strong">{t.label}</span>
+        <li key={t.minQty} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md border border-line-card bg-surface-card px-3 py-2 text-caption">
+          <span className="whitespace-nowrap text-ink-strong">{t.label}</span>
           <span className="font-semibold text-ink-brand">{naira(t.unitPrice)}</span>
         </li>
       ))}
