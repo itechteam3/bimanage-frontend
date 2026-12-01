@@ -122,3 +122,76 @@
     animation-duration: 200ms;
   }
 }
+
+/* ── Scrollbars ─────────────────────────────────────────────────────────────
+   Every scrolling panel (sidebar, dropdowns, dialogs, tables, chat) gets the
+   same quiet scrollbar: about 6px, rounded, brand navy at low opacity on a
+   transparent track. Faint at rest, stronger on hover, strongest while
+   scrolling (data-scrolling, set for a moment by src/lib/ui/scrollActivity.ts).
+   On navy surfaces (the sidebar, the mobile drawer) the thumb is white.
+   The scrollbar keeps its width at all times, so nothing shifts; only the
+   thumb colour changes. The page itself keeps the browser's scrollbar.
+   Chrome/Edge/Safari use ::-webkit-scrollbar (rounded, 6px). Firefox has no
+   such pseudo-elements, so it gets scrollbar-width: thin + scrollbar-color
+   (its "thin" is about 8px). Chrome ignores ::-webkit-scrollbar when the
+   standard properties are set, so those go only to browsers without it. */
+:root {
+  --bm-scroll-rest: color-mix(in srgb, var(--color-brand-navy) 14%, transparent);
+  --bm-scroll-hover: color-mix(in srgb, var(--color-brand-navy) 30%, transparent);
+  --bm-scroll-active: color-mix(in srgb, var(--color-brand-navy) 45%, transparent);
+}
+/* Dark surfaces: the navy sidebar and drawer, or anything marked data-surface="dark". */
+.bg-brand-navy,
+[data-surface="dark"] {
+  --bm-scroll-rest: rgb(255 255 255 / 0.16);
+  --bm-scroll-hover: rgb(255 255 255 / 0.32);
+  --bm-scroll-active: rgb(255 255 255 / 0.5);
+}
+
+body *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+  background: transparent;
+}
+body *::-webkit-scrollbar-track {
+  background: transparent;
+}
+body *::-webkit-scrollbar-corner {
+  background: transparent;
+}
+body *::-webkit-scrollbar-thumb {
+  background-color: var(--bm-scroll-rest);
+  border-radius: 9999px;
+}
+body *:hover::-webkit-scrollbar-thumb {
+  background-color: var(--bm-scroll-hover);
+}
+body *[data-scrolling]::-webkit-scrollbar-thumb,
+body *::-webkit-scrollbar-thumb:active {
+  background-color: var(--bm-scroll-active);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  body * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--bm-scroll-rest) transparent;
+  }
+  body *:hover {
+    scrollbar-color: var(--bm-scroll-hover) transparent;
+  }
+  body *[data-scrolling] {
+    scrollbar-color: var(--bm-scroll-active) transparent;
+  }
+}
+
+/* Windows high contrast: the system's own scrollbars. */
+@media (forced-colors: active) {
+  body *::-webkit-scrollbar-thumb {
+    background-color: CanvasText;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    body * {
+      scrollbar-color: auto;
+    }
+  }
+}
