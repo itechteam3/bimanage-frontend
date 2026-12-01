@@ -64,6 +64,9 @@ function Catalogue({ store }: { store: Store }) {
         actions={
           canEdit && (
             <div className="flex flex-wrap gap-2">
+              <ButtonLink to="/store/products/channels" size="md" variant="secondary">
+                Channel visibility
+              </ButtonLink>
               <ButtonLink to="/store/products/sync" size="md" variant="secondary">
                 Sync from inventory
               </ButtonLink>
@@ -435,6 +438,11 @@ function ProductDetail({ store, id }: { store: Store; id: string }) {
             <ButtonLink to={`${storefrontPath(store)}/products/${p._id}`} variant="tonal">
               View in store
             </ButtonLink>
+            {canEdit && (
+              <ButtonLink to={`/store/products/${p._id}/channels`} variant="tonal">
+                Retail and wholesale details
+              </ButtonLink>
+            )}
             {p.inventoryProduct && (
               <ButtonLink to={`/inventory/products/${p.inventoryProduct}`} variant="tonal">
                 Open in Inventory

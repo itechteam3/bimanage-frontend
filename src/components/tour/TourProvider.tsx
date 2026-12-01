@@ -41,8 +41,11 @@ function waitForSteps(tour: Tour, signal: { cancelled: boolean }, maxMs = 4000):
       if (signal.cancelled) return resolve([]);
       const steps = found();
       const n = steps.length - (tour.steps.length - targeted.length);
+      // Targets in the page itself (not the always-there help button): while
+      // the page is still loading there are none, so don't settle on that.
+      const onPage = steps.some((st) => st.target && !st.target.selector?.includes("data-tour"));
       // Settled: every target is there, or the count stopped changing after a while.
-      if (n === targeted.length || (n === last && Date.now() - t0 > 900) || Date.now() - t0 > maxMs) return resolve(steps);
+      if (n === targeted.length || (onPage && n === last && Date.now() - t0 > 900) || Date.now() - t0 > maxMs) return resolve(steps);
       last = n;
       setTimeout(tick, 300);
     };
@@ -89,10 +92,13 @@ export function TourProvider({ children, enabled = true }: { children: ReactNode
     const t = setTimeout(() => {
       // Never on top of an open dialog.
       if (document.querySelector("dialog[open]")) return void (settled = true);
-      void prepare(current, signal).then((steps) => {
-        settled = true;
-        if (steps) setRun({ tour: current, steps });
-      });
+      // A slow page may still be loading when the first wait ends: try once more.
+      void prepare(current, signal)
+        .then((steps) => steps ?? (signal.cancelled ? null : prepare(current, signal)))
+        .then((steps) => {
+          settled = true;
+          if (steps) setRun({ tour: current, steps });
+        });
     }, 500);
     return () => {
       if (settled) return;

@@ -2,3 +2,4 @@ export { CreateStorePage, StoreOverviewPage, StoreSettingsPage, TemplatesPage, D
 export { CataloguePage, StoreProductFormPage, StoreProductDetailPage, BulkUploadPage, SyncInventoryPage } from "./StoreProductPages";
 export { StoreAnalyticsPage } from "./StoreAnalyticsPage";
 export { StoreOrdersPage, StoreOrderDetailPage } from "./StoreOrderPages";
+export { StoreChannelSetupPage, RetailStorefrontSettingsPage, WholesaleStorefrontSettingsPage, ProductChannelVisibilityPage, ProductChannelDetailsPage } from "./StoreChannelPages";

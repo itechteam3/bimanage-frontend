@@ -33,12 +33,14 @@ export interface FieldProps {
   error?: string;
   /** Text shown next to the label, e.g. a "Forgot password?" link. */
   labelAside?: ReactNode;
+  /** Keep the label for screen readers only (e.g. rows in a table-like editor). */
+  hideLabel?: boolean;
   id?: string;
   className?: string;
   children: ReactNode;
 }
 
-export function Field({ label, required = false, hint, hintTone = "muted", error, labelAside, id, className, children }: FieldProps) {
+export function Field({ label, required = false, hint, hintTone = "muted", error, labelAside, hideLabel = false, id, className, children }: FieldProps) {
   const autoId = useId();
   const fieldId = id ?? `f${autoId}`;
   const hintId = hint ? `${fieldId}-hint` : undefined;
@@ -58,7 +60,7 @@ export function Field({ label, required = false, hint, hintTone = "muted", error
           className
         )}
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className={cn("flex items-center justify-between gap-3", hideLabel && "sr-only")}>
           <label
             htmlFor={fieldId}
             className="text-field-label uppercase text-ink-brand lg:text-ink-secondary"
