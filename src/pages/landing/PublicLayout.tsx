@@ -23,6 +23,7 @@ export function Container({ children, className }: { children: ReactNode; classN
 
 const NAV = [
   ["Features", "#features"],
+  ["Who it's for", "#who"],
   ["Pricing", "#pricing"],
   ["How it works", "#how-it-works"],
   ["FAQ", "/faq"],

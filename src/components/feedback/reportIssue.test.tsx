@@ -64,7 +64,7 @@ describe("where the button shows", () => {
     fb.handlers["GET /public/plans"] = () => [200, { currency: "NGN", plans: [], startupPackages: [] }];
     vi.stubGlobal("IntersectionObserver", undefined);
     renderApp("/");
-    await screen.findByRole("heading", { level: 1, name: /smart business starts with bimanage/i });
+    await screen.findByRole("heading", { level: 1, name: /sell more, stay in stock and get paid/i });
     expect(screen.queryByRole("button", { name: NAME })).toBeNull();
   });
 

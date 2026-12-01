@@ -4,12 +4,17 @@
     "glyphs": "light",
     "home": "dark"
   },
-  "checkout": {
-    "bar": "#ffffff",
-    "glyphs": "dark",
+  "bisupplynet-tiers": {
+    "bar": "#00456c",
+    "glyphs": "light",
     "home": "dark"
   },
-  "customers": {
+  "channels": {
+    "bar": "#00456c",
+    "glyphs": "light",
+    "home": "dark"
+  },
+  "checklist": {
     "bar": "#00456c",
     "glyphs": "light",
     "home": "dark"
@@ -29,7 +34,7 @@
     "glyphs": "light",
     "home": "dark"
   },
-  "invoice": {
+  "launch": {
     "bar": "#00456c",
     "glyphs": "light",
     "home": "dark"
@@ -39,7 +44,7 @@
     "glyphs": "light",
     "home": "dark"
   },
-  "projects": {
+  "product-tiers": {
     "bar": "#00456c",
     "glyphs": "light",
     "home": "dark"
@@ -54,14 +59,14 @@
     "glyphs": "dark",
     "home": "dark"
   },
-  "store-orders": {
+  "wallet": {
     "bar": "#00456c",
     "glyphs": "light",
     "home": "dark"
   },
-  "wallet": {
-    "bar": "#00456c",
-    "glyphs": "light",
+  "wholesale-portal": {
+    "bar": "#ffffff",
+    "glyphs": "dark",
     "home": "dark"
   }
 }

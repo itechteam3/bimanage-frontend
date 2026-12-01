@@ -1,7 +1,7 @@
 // Product screenshots for the landing page, from the REAL app with SAMPLE data.
 //
 //   npm run build:layout            # the app, built against the local fixture API
-//   npm run screenshots:marketing   # → src/assets/landing/screens/*.webp + *.png (1x fallback)
+//   npm run screenshots:marketing   # → src/assets/landing/screens/*.webp
 //   node scripts/marketing/screenshots.mjs --only=dashboard,wallet
 //
 // Data: scripts/layout/mock-api.mjs + the invented "Adunni Fashion House"
@@ -10,12 +10,12 @@
 // (scripts/marketing/logo/). Never point this at a real account or real
 // customer data. The landing page labels these "Sample data".
 //
-// Desktop: 1280 × 800 at 2x, shown in BrowserFrame.
+// Desktop: 1280 × 800 at 1.5x (light enough for the landing page), shown in BrowserFrame.
 // Phone: iPhone 18 Pro Max — 2868 × 1320 px at 460 ppi, i.e. 440 × 956 pt at
 // 3x (https://www.apple.com/iphone-18-pro/specs/, checked 16 Nov 2026). The
 // landing page draws the phone, Dynamic Island and the 62 pt iOS status bar
 // (src/pages/landing/IPhoneFrame.tsx), so the app is captured BELOW the status
-// bar: 440 × 894 pt at 3x (1320 × 2682 px), with the 34 pt home-indicator
+// bar: 440 × 894 pt, captured at 2x (880 × 1788 px), with the 34 pt home-indicator
 // safe area at the bottom. The colour at the top/bottom of each phone capture
 // goes to phone-chrome.json so the status bar matches the app's header and
 // its glyphs are dark on light screens and light on navy ones.
@@ -26,32 +26,51 @@ import { join } from "node:path";
 import { inflateSync } from "node:zlib";
 
 const args = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith("--")).map((a) => a.slice(2).split("=")));
-const OUT = "src/assets/landing/screens";
-const API = 5099;
-const WEB = 4181;
+const OUT = args.out ?? "src/assets/landing/screens";
+// Ports: override with --apiPort/--webPort/--cdpPort when another check is running
+// (the build must target the same API port: LAYOUT_API_PORT=<apiPort> npm run build:layout).
+const API = Number(args.apiPort ?? 5099);
+const WEB = Number(args.webPort ?? 4181);
 const ORIGIN = `http://127.0.0.1:${WEB}`;
 
-// name → path. Each is captured at desktop and phone size.
+// Wholesale buyer session for the portal shot (the fixture buyer token).
+const WS_SEED = `localStorage.setItem("bimanage.wholesale.adunnifashion.token", "layout-buyer"); true`;
+// Press a tab/button by its visible text, then let the page update.
+const press = (text) => `(async () => { const b = [...document.querySelectorAll('button, [role="tab"], a')].find((e) => e.textContent.trim() === ${JSON.stringify(text)} && e.getBoundingClientRect().width > 0); if (b) b.click(); await new Promise((r) => setTimeout(r, 900)); return !!b; })()`;
+const CTRL_K = `(async () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true })); await new Promise((r) => setTimeout(r, 500)); const i = document.querySelector('[role="dialog"] input'); if (i) { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(i, "linen"); i.dispatchEvent(new Event("input", { bubbles: true })); } await new Promise((r) => setTimeout(r, 1200)); return !!document.querySelector('[role="dialog"]'); })()`;
+
+// Customer-facing wording is "the BiManage team" (BiTechTeam Limited is only the
+// parent company, named in the site footer). Screens that still say BiTechTeam
+// are shown with the approved wording until the app copy is updated.
+const BRAND = `(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (n.nodeValue.includes("BiTechTeam")) n.nodeValue = n.nodeValue.replace(/The BiTechTeam team/g, "The BiManage team").replace(/the BiTechTeam team/g, "the BiManage team").replace(/BiTechTeam ·/g, "BiManage ·").replace(/BiTechTeam/g, "the BiManage team").replace(/^the BiManage team/, "The BiManage team"); } return true; })()`;
+
+// [name, path, options]. Each is captured at desktop and phone size unless
+// options.only says otherwise; options.seed runs before loading (localStorage),
+// options.action after the page settles (press a tab, open Ctrl+K).
 const SCREENS = [
   ["dashboard", "/dashboard"],
+  ["dashboard-wholesale", "/dashboard", { action: press("Wholesale"), only: "desktop" }],
+  ["dashboard-retail", "/dashboard", { action: press("Retail"), only: "desktop" }],
+  ["channels", "/store/channels"],
+  ["product-tiers", "/store/products/p1/channels"],
   ["inventory", "/inventory"],
-  ["orders", "/orders"],
-  ["invoice", "/invoices/i1"],
   ["store", "/s/adunnifashion"],
-  ["checkout", "/s/adunnifashion/checkout"],
-  ["store-orders", "/store/orders"],
-  ["wallet", "/wallet"],
-  ["customers", "/customers"],
-  ["projects", "/projects/p1"],
-  ["feli", "/feli"],
+  ["wholesale-portal", "/s/adunnifashion/wholesale", { seed: WS_SEED }],
   ["bisupplynet", "/bisupplynet/suppliers"],
+  ["bisupplynet-tiers", "/bisupplynet/checkout/p1"],
+  ["launch", "/start-a-business"],
+  ["feli", "/feli"],
+  ["search", "/dashboard", { action: CTRL_K, only: "desktop" }],
+  ["checklist", "/onboarding/checklist"],
+  ["orders", "/orders"],
+  ["wallet", "/wallet"],
   ["reports", "/reports"],
 ].filter(([n]) => !args.only || args.only.split(",").includes(n));
 // Keep in step with IPHONE in src/pages/landing/IPhoneFrame.tsx.
 const IPHONE = { width: 440, height: 956, dpr: 3, statusBar: 62, homeInset: 34 };
 const PROFILES = [
-  { name: "desktop", width: 1280, height: 800, dpr: 2, mobile: false, quality: 80 },
-  { name: "phone", width: IPHONE.width, height: IPHONE.height - IPHONE.statusBar, dpr: IPHONE.dpr, mobile: true, quality: 74, inset: { top: 0, bottom: IPHONE.homeInset, left: 0, right: 0 } },
+  { name: "desktop", width: 1280, height: 800, dpr: 1.5, mobile: false, quality: 72 },
+  { name: "phone", width: IPHONE.width, height: IPHONE.height - IPHONE.statusBar, dpr: 2, mobile: true, quality: 70, inset: { top: 0, bottom: IPHONE.homeInset, left: 0, right: 0 } },
 ];
 
 const BROWSER = [process.env.CHROME_PATH, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe",
@@ -64,12 +83,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const kids = [];
 process.on("exit", () => kids.forEach((k) => { try { k.kill(); } catch {} }));
 kids.push(spawn(process.execPath, ["scripts/layout/mock-api.mjs", String(API)], { stdio: "ignore", env: { ...process.env, FIXTURE_OVERLAY: "scripts/marketing/sample-business.mjs", LAYOUT_LONG: "0" } }));
-kids.push(spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--port", String(WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" }));
+kids.push(spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--port", String(WEB), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore", env: { ...process.env, VITE_API_BASE_URL: `http://127.0.0.1:${API}/api`, VITE_SOCKET_URL: `http://127.0.0.1:${API}` } })); // CSP for this API
 for (const u of [`http://127.0.0.1:${API}/api/auth/me`, ORIGIN]) {
   for (let t = 0; t < 120; t++) { try { if ((await fetch(u)).status < 500) break; } catch {} await sleep(250); }
 }
 
-const port = 9460;
+const port = Number(args.cdpPort ?? 9460);
 kids.push(spawn(BROWSER, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), "shots-"))}`, "--no-first-run", "--hide-scrollbars", "--force-color-profile=srgb", "about:blank"], { stdio: "ignore" }));
 let target;
 for (let i = 0; i < 80 && !target; i++) { await sleep(250); try { target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page"); } catch {} }
@@ -121,7 +140,9 @@ await evaluate(`localStorage.setItem("bimanage.session", "sample-business"); tru
 
 const made = [];
 for (const p of PROFILES) {
-  for (const [name, path] of SCREENS) {
+  for (const [name, path, opt = {}] of SCREENS) {
+    if (opt.only && opt.only !== p.name) continue;
+    if (opt.seed) await evaluate(opt.seed);
     await send("Emulation.setDeviceMetricsOverride", { width: p.width, height: p.height, deviceScaleFactor: p.dpr, mobile: p.mobile });
     // The home-indicator safe area, so env(safe-area-inset-bottom) works (newer Chromium only).
     await send("Emulation.setSafeAreaInsetsOverride", { insets: p.inset ?? { top: 0, bottom: 0, left: 0, right: 0 } });
@@ -132,6 +153,8 @@ for (const p of PROFILES) {
     const file = `${name}-${p.name}`;
     // Some screens (FELI's chat) scroll themselves after loading: start at the top.
     await evaluate(`window.scrollTo(0, 0); new Promise((r) => setTimeout(() => r(window.scrollY), 300))`);
+    await evaluate(BRAND);
+    if (opt.action && !(await evaluate(opt.action))) console.warn(`  ! ${name} (${p.name}): action found nothing to press`);
     if (p.name === "phone") {
       // Status bar = the app's top colour; home indicator tone = the bottom's.
       const top = await pixel(3, 1), bottom = await pixel(3, p.height - 4);
@@ -139,11 +162,6 @@ for (const p of PROFILES) {
     }
     const webp = await send("Page.captureScreenshot", { format: "webp", quality: p.quality });
     writeFileSync(join(OUT, `${file}.webp`), Buffer.from(webp.result.data, "base64"));
-    // PNG fallback at 1x (same layout, smaller file).
-    await send("Emulation.setDeviceMetricsOverride", { width: p.width, height: p.height, deviceScaleFactor: 1, mobile: p.mobile });
-    await sleep(250);
-    const png = await send("Page.captureScreenshot", { format: "png" });
-    writeFileSync(join(OUT, `${file}.png`), Buffer.from(png.result.data, "base64"));
     made.push(file);
     console.log(`  ✓ ${file}`);
   }
