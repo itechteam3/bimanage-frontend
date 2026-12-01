@@ -113,6 +113,30 @@ routes["GET /api/store/elijahapparel"] = { _id: "s1", storeName: SHOP.storeName,
 routes["GET /api/store/elijahapparel/products"] = { products: SP.filter((p) => p.isAvailable).map(pubP), total: 5, page: 1, totalPages: 1 };
 for (const p of SP) routes[`GET /api/store/elijahapparel/products/${p._id}`] = pubP(p);
 routes["GET /api/cart/elijahapparel"] = { items: [{ product: pubP(SP[0]), quantity: 1, requested: 1, available: 12, lineTotal: 22500 }, { product: pubP(SP[2]), quantity: 1, requested: 1, available: 14, lineTotal: 12000 }], itemCount: 2, subtotal: 34500, deliveryFee: 2500, total: 37000, freeDeliveryAbove: 50000 };
+// Wholesale portal (PR 20): the buyer sees prices only with the fixture buyer token (bimanage.wholesale.elijahapparel.token = layout-buyer).
+const WS_INFO = { storeName: SHOP.storeName, access: "approval", buyerMessage: "Wholesale access is available to approved business customers. Apply with your company details to get started.", moq: 24, casePack: 6, minOrderValue: 250000 };
+const WS_BUYER = { id: "b1", businessName: "Northstar Retail Ltd.", contactName: "Ada Okafor", email: "purchasing@northstarretail.com", status: "approved" };
+const wsProduct = (p, approved) => { const w = p.channels.wholesale; const base = { _id: p._id, name: p.name, images: p.images, category: p.category, description: w.description || p.description, moq: w.moq, casePack: w.casePack, inStock: p.stockQuantity > 0 };
+  return approved ? { ...base, pricesHidden: false, unitPrice: w.unitPrice, tiers: w.tiers, fromPrice: w.tiers.length ? Math.min(...w.tiers.map((t) => t.unitPrice), w.unitPrice) : w.unitPrice } : { ...base, pricesHidden: true }; };
+const WS_PRODUCTS = SP.filter((p) => p.isAvailable && p.channels.wholesale.visible);
+const wholesaleRoute = (key, auth) => {
+  const approved = auth === "Bearer layout-buyer";
+  if (key === "GET /api/store/elijahapparel/wholesale") return { ...WS_INFO, buyer: approved ? WS_BUYER : null };
+  if (key === "GET /api/store/elijahapparel/wholesale/products") return { approved, products: WS_PRODUCTS.map((p) => wsProduct(p, approved)) };
+  if (key === "POST /api/store-orders/elijahapparel/wholesale/quote") return { lines: [{ productId: "p1", name: SP[0].name, quantity: 48, cases: 8, unitPrice: 13900, total: 667200 }, { productId: "p3", name: SP[2].name, quantity: 24, cases: null, unitPrice: 7440, total: 178560 }], subtotal: 845760, deliveryFee: 2500, total: 848260, units: 72, problems: [], ok: true };
+  return undefined;
+};
+routes["GET /api/store/wholesale/buyers"] = { buyers: [
+  { ...WS_BUYER, status: "pending", phone: "+234 803 555 0190", address: "14 Admiralty Way, Lekki Phase 1, Lagos", cacNumber: "RC 1234567", note: "We restock 200 to 300 shirts a month for our three Lagos stores.", source: "applied", reason: null, createdAt: "2026-11-29T09:00:00Z", decidedAt: null, lastSignInAt: null },
+  { id: "b2", businessName: "Maven Retail", contactName: null, email: "orders@mavenretail.ng", status: "pending", phone: null, address: null, cacNumber: null, note: null, source: "applied", reason: null, createdAt: "2026-11-28T09:00:00Z", decidedAt: null, lastSignInAt: null },
+], counts: { pending: 2, approved: 5, invited: 1, rejected: 0, revoked: 1 } };
+routes["GET /api/store/channels/readiness"] = {
+  retail: { published: true, ready: true, steps: [] },
+  wholesale: { published: false, ready: false, steps: [
+    { key: "profile", label: "Store profile complete", done: true, detail: "Store name and contact details are set." },
+    { key: "channel", label: "Wholesale rules configured", done: true, detail: "Buyer approval, MOQ and tier pricing are set." },
+    { key: "products", label: "Products assigned to wholesale", done: false, detail: "Show at least one product in wholesale, with a wholesale price." } ] } };
+routes["POST /api/store-orders/verify-payment"] = { status: "paid", order: { trackingNo: "BM-WQ8Q-E9GD", status: "payment_confirmed", isPaid: true, customerName: "Ada Okafor (Northstar Retail Ltd.)", customerEmail: "purchasing@northstarretail.com", deliveryAddress: "14 Admiralty Way, Lekki Phase 1", city: "Lagos", state: "Lagos", items: [{ productName: SP[0].name, price: 13900, quantity: 48, total: 667200 }], subtotal: 667200, deliveryFee: 2500, total: 669700, statusHistory: [] } };
 // Product labels (09.xx): one with its own barcode, one given a generated in-store EAN-13.
 routes["POST /api/inventory/products/label-codes"] = { products: [{ _id: "inv0", name: "Classic linen shirt", sku: "APP-101", barcode: "5901234123457", sellingPrice: 22500, barcodeGenerated: false }, { _id: "inv9", name: "Silk scarf", sku: "SCF-1", barcode: "2000000000008", sellingPrice: 15000, barcodeGenerated: true }] };
 routes["GET /api/inventory/products"] = [
@@ -339,7 +363,8 @@ http.createServer((req, res) => {
   if (path === "/__mode/normal") long = false;
   if (path.startsWith("/__mode/")) { res.writeHead(200, cors); return res.end(JSON.stringify({ long, populated })); }
   if (key === "GET /api/tours") { res.writeHead(tours ? 200 : 404, cors); return res.end(JSON.stringify(tours ? { tours: {} } : { message: "no fixture" })); }
-  let body = key === "GET /api/dashboard" ? (qs.has("channel") ? channelDashboard(qs.get("channel")) : routes.__dashboard ?? dashboard()) : feliRoute(key) ?? routes[key];
+  const ws = wholesaleRoute(key, req.headers.authorization);
+  let body = key === "GET /api/dashboard" ? (qs.has("channel") ? channelDashboard(qs.get("channel")) : routes.__dashboard ?? dashboard()) : ws ?? feliRoute(key) ?? routes[key];
   if (body && overlayRename && key !== "GET /api/dashboard") body = overlayRename(body);
   // Writes succeed with an empty object so forms and dialogs can be opened and submitted.
   if (!body && req.method !== "GET") body = { message: "ok" };

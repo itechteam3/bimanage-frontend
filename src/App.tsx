@@ -200,6 +200,8 @@ const RetailStorefrontSettingsPage = shop("RetailStorefrontSettingsPage");
 const WholesaleStorefrontSettingsPage = shop("WholesaleStorefrontSettingsPage");
 const ProductChannelVisibilityPage = shop("ProductChannelVisibilityPage");
 const ProductChannelDetailsPage = shop("ProductChannelDetailsPage");
+const WholesaleBuyersPage = shop("WholesaleBuyersPage");
+const WholesalePublishPage = shop("WholesalePublishPage");
 // Public storefront (08.11–08.20): its own chunk, no sign-in.
 const front = (name: keyof typeof import("@/pages/storefront/index")) => lazy(() => import("@/pages/storefront/index").then((m) => ({ default: m[name] })));
 const StorefrontLayout = front("StorefrontLayout");
@@ -210,6 +212,13 @@ const StoreCheckoutPage = front("CheckoutPage");
 const StorePaymentPage = front("PaymentPage");
 const TrackOrderPage = front("TrackOrderPage");
 const StoreChatPage = front("StoreChatPage");
+const WholesaleLayout = front("WholesaleLayout");
+const WholesaleHomePage = front("WholesaleHomePage");
+const WholesaleApplyPage = front("WholesaleApplyPage");
+const WholesaleSignInPage = front("WholesaleSignInPage");
+const WholesaleCartPage = front("WholesaleCartPage");
+const WholesaleCheckoutPage = front("WholesaleCheckoutPage");
+const WholesalePaymentPage = front("WholesalePaymentPage");
 
 /** A group of routes behind one plan feature, with an in-page loading state. */
 const gated = (feature: Feature, title: string) => (
@@ -471,6 +480,8 @@ export const routes = [
               { path: "/store/channels", element: <StoreChannelSetupPage />, handle: { section: "Online Store", back: back("/store", SCREENS.store) } },
               { path: "/store/channels/retail", element: <RetailStorefrontSettingsPage />, handle: { section: "Online Store", back: back("/store/channels", SCREENS.store) } },
               { path: "/store/channels/wholesale", element: <WholesaleStorefrontSettingsPage />, handle: { section: "Online Store", back: back("/store/channels", SCREENS.store) } },
+              { path: "/store/wholesale/buyers", element: <WholesaleBuyersPage />, handle: { section: "Online Store", back: back("/store/channels/wholesale", SCREENS.store) } },
+              { path: "/store/wholesale/publish", element: <WholesalePublishPage />, handle: { section: "Online Store", back: back("/store/channels/wholesale", SCREENS.store) } },
               { path: "/store/products/:id", element: <StoreProductDetailPage />, handle: { section: "Online Store", back: back("/store/products", SCREENS.store) } },
               { path: "/store/products/:id/edit", element: <StoreProductFormPage key="edit" />, handle: { section: "Online Store", back: back("/store/products/:id", SCREENS.store) } },
               { path: "/store/orders", element: <StoreOrdersPage />, handle: { section: "Online Store", back: back("/store", SCREENS.store) } },
@@ -583,6 +594,23 @@ export const routes = [
           },
           // Mobile "More" tab: every section not in the tab bar
           { path: "/more", element: <MorePage />, handle: { section: "More" } },
+        ],
+      },
+      // Wholesale portal for approved trade buyers (26 Nov plan, PR 20): its own shell and sign-in.
+      {
+        path: "/s/:slug/wholesale",
+        element: (
+          <Suspense fallback={<Loading />}>
+            <WholesaleLayout />
+          </Suspense>
+        ),
+        children: [
+          { index: true, element: <WholesaleHomePage /> },
+          { path: "apply", element: <WholesaleApplyPage /> },
+          { path: "sign-in", element: <WholesaleSignInPage /> },
+          { path: "cart", element: <WholesaleCartPage /> },
+          { path: "checkout", element: <WholesaleCheckoutPage /> },
+          { path: "payment", element: <WholesalePaymentPage /> },
         ],
       },
       // Public storefront (Figma 08.11–08.20): no sign-in, guest checkout.

@@ -167,6 +167,41 @@ export const TOURS: Tour[] = [
     ],
   },
   {
+    id: "store-wholesale-settings",
+    paths: ["/store/channels/wholesale"],
+    name: "Wholesale settings",
+    version: 1,
+    steps: [
+      { target: { heading: "Wholesale buyer access" }, title: "Your wholesale rules", body: "Choose who can buy, and set minimum quantities, case packs and volume prices." },
+      { target: { heading: "Wholesale rules at a glance" }, title: "What buyers will see", body: "A quick summary of the rules buyers must meet." },
+      { target: { text: "Buyers and publishing" }, title: "Buyers and publishing", body: "Approve buyers and publish your wholesale portal from here." },
+      HELP,
+    ],
+  },
+  {
+    id: "store-wholesale-buyers",
+    paths: ["/store/wholesale/buyers"],
+    name: "Wholesale buyers",
+    version: 1,
+    steps: [
+      { target: { heading: "Buyer access" }, title: "Who can buy wholesale", body: "Businesses that apply on your wholesale portal wait here. Approve them to show your wholesale prices." },
+      { target: { text: "Invite buyer" }, title: "Invite a buyer", body: "Send a business an email invitation. They sign in with a code, no password needed." },
+      { target: { heading: "How buyer access works" }, title: "Share your portal", body: "Copy your wholesale portal link to send to business customers." },
+      HELP,
+    ],
+  },
+  {
+    id: "store-wholesale-publish",
+    paths: ["/store/wholesale/publish"],
+    name: "Publish wholesale portal",
+    version: 1,
+    steps: [
+      { target: { heading: "Publishing checklist" }, title: "Get ready to publish", body: "Each step shows what's done and what still needs attention, with a button to fix it." },
+      { target: { heading: "Channel publishing" }, title: "Go live", body: "Publish when every step is done. You can unpublish any time; orders and buyers stay." },
+      HELP,
+    ],
+  },
+  {
     id: "wallet",
     paths: ["/wallet"],
     name: "Wallet",

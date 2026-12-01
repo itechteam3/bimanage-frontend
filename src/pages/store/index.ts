@@ -3,3 +3,4 @@ export { CataloguePage, StoreProductFormPage, StoreProductDetailPage, BulkUpload
 export { StoreAnalyticsPage } from "./StoreAnalyticsPage";
 export { StoreOrdersPage, StoreOrderDetailPage } from "./StoreOrderPages";
 export { StoreChannelSetupPage, RetailStorefrontSettingsPage, WholesaleStorefrontSettingsPage, ProductChannelVisibilityPage, ProductChannelDetailsPage } from "./StoreChannelPages";
+export { WholesaleBuyersPage, WholesalePublishPage } from "./WholesaleBuyerPages";

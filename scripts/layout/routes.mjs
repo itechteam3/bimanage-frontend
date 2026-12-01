@@ -45,6 +45,18 @@ const GUEST = new Set(["/", "/home", "/newsletter/confirm", "/newsletter/unsubsc
 const SKIP = new Set(["/ui-kit"]);
 
 const STOREFRONT = ["/s/elijahapparel", "/s/elijahapparel/products/p1", "/s/elijahapparel/cart", "/s/elijahapparel/checkout", "/s/elijahapparel/payment", "/s/elijahapparel/track", "/s/elijahapparel/chat"];
+// Wholesale portal (PR 20): signed out first, then as an approved buyer with a two-line order (fixture data only).
+const WS_SEED = `localStorage.setItem("bimanage.wholesale.elijahapparel.token", "layout-buyer"); localStorage.setItem("bimanage.wholesale.elijahapparel.cart", JSON.stringify([{ productId: "p1", quantity: 48, name: "Classic linen shirt" }, { productId: "p3", quantity: 24, name: "Everyday tote bag" }])); true`;
+const WS_CLEAR = `localStorage.removeItem("bimanage.wholesale.elijahapparel.token"); localStorage.removeItem("bimanage.wholesale.elijahapparel.cart"); true`;
+const WHOLESALE = [
+  { url: "/s/elijahapparel/wholesale/apply", seed: WS_CLEAR },
+  { url: "/s/elijahapparel/wholesale/sign-in", seed: WS_CLEAR },
+  { path: "/s/elijahapparel/wholesale (signed out)", url: "/s/elijahapparel/wholesale?view=guest", seed: WS_CLEAR },
+  { url: "/s/elijahapparel/wholesale", seed: WS_SEED },
+  { url: "/s/elijahapparel/wholesale/cart", seed: WS_SEED },
+  { url: "/s/elijahapparel/wholesale/checkout", seed: WS_SEED },
+  { url: "/s/elijahapparel/wholesale/payment?reference=BMS-layout", seed: WS_SEED },
+];
 // Query strings some screens need to show their real content.
 const QUERY = { "/newsletter/confirm": "?e=a&t=b", "/newsletter/unsubscribe": "?e=a&t=b", "/reset-password": "?token=x", "/admin/reset-password": "?token=x", "/admin/invite": "?token=x", "/invite/accept": "?token=x", "/unsubscribe": "?u=u1&topic=announcements&t=s", "/inventory/labels": "?ids=inv0,inv9" };
 
@@ -55,7 +67,7 @@ export function allRoutes(root = ".") {
     ...[...app.matchAll(/path: "([^"]+)"/g)].map((m) => m[1]),
     ...[...admin.matchAll(/path: "([^"]+)"/g)].map((m) => (m[1].startsWith("/") ? m[1] : `/admin/${m[1]}`)),
   ];
-  const paths = [...new Set(raw)].filter((p) => p.startsWith("/") && !p.includes("*") && !p.startsWith("/s/") && !SKIP.has(p) && !p.startsWith("/ui-kit"));
+  const paths = [...new Set(raw)].filter((p) => p.startsWith("/") && !p.includes("*") && !p.startsWith("/s/") && !p.startsWith("/s/:slug") && !SKIP.has(p) && !p.startsWith("/ui-kit"));
   const out = [];
   for (const p of paths) {
     const ids = IDS.find(([re]) => re.test(p))?.[1] ?? {};
@@ -66,6 +78,7 @@ export function allRoutes(root = ".") {
     out.push({ path: p, url: url + (QUERY[p] ?? ""), guest: GUEST.has(p), admin: p.startsWith("/admin") && !GUEST.has(p) });
   }
   for (const u of STOREFRONT) out.push({ path: u, url: u, guest: true, admin: false });
+  for (const w of WHOLESALE) out.push({ path: w.path ?? w.url.split("?")[0], url: w.url, guest: true, admin: false, seed: w.seed });
   return out;
 }
 
