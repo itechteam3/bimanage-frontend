@@ -314,10 +314,10 @@ function Bubble({
 }) {
   const mine = m.role === "user";
   const body = (
-    <div className={cn("flex min-w-0 flex-col gap-2", mine ? "max-w-[90%] items-end self-end" : "flex-1")}>
+    <div className={cn("flex min-w-0 flex-col gap-2", mine ? "ml-auto w-fit max-w-[90%] items-end" : "flex-1")}>
       <div className={cn("min-w-0 rounded-2xl px-4 py-3", mine ? "bg-surface-pale" : "bg-surface-tint-aqua")}>
         <p className={cn("text-caption font-semibold uppercase", mine ? "text-ink-muted" : "text-success")}>{mine ? "You" : "FELI · Business assistant"}</p>
-        {mine ? <p className="mt-1 whitespace-pre-wrap break-words text-body-sm text-ink-strong [overflow-wrap:anywhere]">{m.content}</p> : <RichText text={m.content} />}
+        {mine ? <p className="mt-1 whitespace-pre-wrap text-body-sm text-ink-strong [overflow-wrap:anywhere]">{m.content}</p> : <RichText text={m.content} />}
       </div>
       {unanswered && (
         <p className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-caption text-ink-muted">
