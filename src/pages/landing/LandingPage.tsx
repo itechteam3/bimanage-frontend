@@ -974,22 +974,6 @@ function Faq() {
   );
 }
 
-// Approved company facts only (founded June 2023; founder and CEO, co-founder and CTO).
-function About() {
-  return (
-    <section aria-labelledby="lp-about-h" className="bg-surface-page pt-16 lg:pt-24">
-      <Container className="max-w-[50rem] text-center">
-        <div data-reveal>
-          <h2 id="lp-about-h" className="text-section-title text-ink-strong">About BiManage</h2>
-          <p className="mt-3 text-body text-ink-muted">
-            BiManage was founded in June 2023 to give growing businesses one place to sell, stock up, buy and get paid. It is built and supported by the BiManage team, led by founder and CEO Samuel Inyima and co-founder and CTO Elijah Ayanlere.
-          </p>
-        </div>
-      </Container>
-    </section>
-  );
-}
-
 function FinalCta() {
   return (
     <section className="bg-surface-page py-16 lg:py-24">
@@ -1028,7 +1012,6 @@ export default function LandingPage() {
       <Trust />
       <Reviews />
       <Faq />
-      <About />
       <FinalCta />
     </PublicLayout>
   );

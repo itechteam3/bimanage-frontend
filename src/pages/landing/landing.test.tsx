@@ -252,6 +252,19 @@ describe("landing page (/)", () => {
     expect(within(footer).getByRole("link", { name: "BiTechTeam Limited" })).toHaveAttribute("href", "https://bitechteam.org");
   });
 
+  it("no founder names, titles or founding dates on the landing page, its FAQ or its search data", async () => {
+    renderApp("/");
+    await screen.findByRole("heading", { name: "Everything your business needs, in one dashboard" });
+    const NO = /Inyima|Ayanlere|CEO|CTO|co-founder|founder|founded|June 2023|December 2025/i;
+    expect(document.body.textContent ?? "").not.toMatch(NO);
+    expect(screen.queryByRole("heading", { name: "About BiManage" })).toBeNull();
+    const { ALL_FAQS } = await import("./faq");
+    for (const f of ALL_FAQS) expect(`${f.q} ${f.a.join(" ")}`).not.toMatch(NO);
+    const html = readFileSync("index.html", "utf8");
+    expect(html).not.toMatch(NO);
+    expect(html).not.toMatch(/BiTechTeam/);
+  });
+
   it("plan comparison is built from the API plans", async () => {
     renderApp("/");
     await screen.findByRole("heading", { name: "Freemium" });
