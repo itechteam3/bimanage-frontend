@@ -238,6 +238,10 @@ describe("dashboard by selling channel (03.03-03.10)", () => {
     renderApp("/dashboard");
     expect(await screen.findByText("Data is temporarily unavailable", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /refresh dashboard/i })).toBeInTheDocument();
+    // The layout stays: channels (loaded separately) are still shown, totals wait for a refresh.
+    expect(screen.getByText("Data status")).toBeInTheDocument();
+    expect(screen.getByText("Offline")).toBeInTheDocument();
+    expect(screen.getByText("Selling channels are not affected")).toBeInTheDocument();
     expect(screen.queryByText(/dashboardChannels\.js/)).not.toBeInTheDocument();
   });
 });
