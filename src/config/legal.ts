@@ -16,11 +16,8 @@ export const COMPANY = {
   legalName: "BiTechTeam Limited",
   product: "BiManage",
   website: "https://bitechteam.org",
-  // Approved public facts (from BiTechTeam, 2026-11-16). Use exactly these; no other names or details.
-  founded: "June 2023",
-  registered: "December 2025",
-  founder: { name: "Samuel Inyima", role: "Founder and CEO" },
-  cofounder: { name: "Elijah Ayanlere", role: "Co-founder and CTO" },
+  // No founder names, titles or founding dates in the frontend (landing rule, 2026-12-01).
+  // FELI keeps the approved company facts on the backend for when someone asks.
   supportEmail: SUPPORT_EMAIL,
 } as const;
 

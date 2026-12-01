@@ -149,7 +149,7 @@ function AuthDemo() {
 
 function AppDemo() {
   return (
-    <AppShell section="Dashboard" user={{ name: "Samuel Inyima", businessName: "Elijah Apparel" }} unread={{ notifications: 3, messages: 1 }}>
+    <AppShell section="Dashboard" user={{ name: "Ada Okafor", businessName: "Ada Fashion House" }} unread={{ notifications: 3, messages: 1 }}>
       <h1 className="text-title-lg lg:text-page-title">Business overview</h1>
       <p className="mt-1 text-body text-ink-muted">Revenue, orders and operations at a glance.</p>
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 lg:grid-cols-3">
