@@ -32,7 +32,8 @@ export function cspFor({ apiUrl = PRODUCTION_API, socketUrl, extraConnect = [] }
   const connect = [...new Set(["'self'", api, socket, wsOriginOf(socket), ...SENTRY_INGEST, ...extraConnect].filter(Boolean))];
   const directives = [
     ["default-src", ["'self'"]],
-    ["script-src", ["'self'"]],
+    // Cloudflare Turnstile: the bot check on the landing page's guest FELI chat.
+    ["script-src", ["'self'", "https://challenges.cloudflare.com"]],
     // React and the UI kit set some inline styles.
     ["style-src", ["'self'", "'unsafe-inline'"]],
     // Our uploads (Cloudinary), Google profile pictures, QR codes and previews of picked files.
@@ -42,7 +43,7 @@ export function cspFor({ apiUrl = PRODUCTION_API, socketUrl, extraConnect = [] }
     ["media-src", ["'self'", "blob:"]],
     ["worker-src", ["'self'", "blob:"]],
     ["manifest-src", ["'self'"]],
-    ["frame-src", ["'self'"]],
+    ["frame-src", ["'self'", "https://challenges.cloudflare.com"]],
     ["frame-ancestors", ["'none'"]],
     ["object-src", ["'none'"]],
     ["base-uri", ["'self'"]],

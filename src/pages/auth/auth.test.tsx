@@ -264,11 +264,11 @@ describe("Google callback, invites and guards", () => {
     expect(tokenStore.get()).toBeNull();
   });
 
-  it("an older API's ?token= still works during the switch", async () => {
+  it("a session token in the link (the old flow) is refused: only the one-time code signs in", async () => {
     window.history.replaceState(null, "", "/oauth/callback?token=g-tok");
     const router = renderAt("/oauth/callback?token=g-tok");
-    await waitFor(() => expect(router.state.location.pathname).toBe("/dashboard"));
-    expect(tokenStore.get()).toBe("g-tok");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+    expect(tokenStore.get()).toBeNull();
   });
 
   it("a Google account whose email Google hasn't verified is explained on sign in", async () => {

@@ -8,6 +8,7 @@ import { AuthNote } from "@/components/layout/AuthLayout";
 import { PayTermsNote } from "@/components/legal/PayTermsNote";
 import { isPaymentsUnavailable, PAYMENTS_COMING_SOON, startCheckout, useStartupPackages, verifyPayment, keys, type PaymentState, type StartupPackage } from "@/lib/workspace/api";
 import { naira } from "@/lib/format";
+import { browser } from "@/lib/store/api";
 import { friendlyText, errorMessage } from "@/lib/api/errorMessage";
 import { SUPPORT_EMAIL } from "@/config/links";
 import { useQueryClient } from "@tanstack/react-query";
@@ -142,7 +143,7 @@ export function CheckoutPage() {
     try {
       const res = await startCheckout(pkg.id);
       rememberRef(res.reference);
-      window.location.assign(res.authorizationUrl); // Paystack returns to /onboarding/payment
+      browser.go(res.authorizationUrl); // Paystack returns to /onboarding/payment
     } catch (err) {
       if (isPaymentsUnavailable(err)) setUnavailable(true);
       else setError(errorMessage(err, "We couldn't start the payment. Please try again."));

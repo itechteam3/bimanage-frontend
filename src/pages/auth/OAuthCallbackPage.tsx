@@ -20,14 +20,15 @@ export function OAuthCallbackPage() {
     if (started.current) return; // StrictMode runs effects twice in development
     started.current = true;
     const params = new URLSearchParams(window.location.search);
+    // Only the one-time code is accepted: a session token in the link (the old
+    // flow) could sign someone into an account that isn't theirs.
     const code = params.get("code");
-    const legacyToken = params.get("token");
     window.history.replaceState(null, "", window.location.pathname);
-    if (!code && !legacyToken) {
+    if (!code) {
       navigate("/login?error=google", { replace: true });
       return;
     }
-    (code ? authApi.exchangeGoogleCode(code).then((r) => r.token) : Promise.resolve(legacyToken!))
+    authApi.exchangeGoogleCode(code).then((r) => r.token)
       .then((token) => signIn(token))
       .then(() => navigate(afterAuthPath("/start"), { replace: true }))
       .catch((err) => navigate(err instanceof ApiError && err.data.accountClosing ? "/account-closing" : "/login?error=google", { replace: true }));
