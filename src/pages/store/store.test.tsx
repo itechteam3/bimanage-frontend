@@ -657,7 +657,7 @@ describe("merchant store polish", () => {
     expect(await screen.findByText("Loading your products…")).toBeInTheDocument();
     expect(screen.queryByText(/^0 products/)).toBeNull();
     release();
-    expect(await screen.findByText("1 product · 1 published")).toBeInTheDocument();
+    expect(await screen.findByText("1 product · 1 published · 0 drafts")).toBeInTheDocument();
   });
 
   it("a test-mode payment is labelled on the order", async () => {

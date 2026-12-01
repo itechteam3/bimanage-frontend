@@ -102,6 +102,9 @@ describe("wholesale portal: access", () => {
     expect(tokenStore.get()).toBe("owner-tok");
     expect(bearer(last(`GET /store/${SLUG}/wholesale/products`)!.headers)).toBe("Bearer buyer-tok");
     expect(screen.getByText("Approved buyer")).toBeInTheDocument();
+    // An approved buyer sees a welcome, not the message for applicants.
+    expect(screen.getByText(/you're an approved buyer/i)).toBeInTheDocument();
+    expect(screen.queryByText(INFO.buyerMessage)).not.toBeInTheDocument();
   }, 20000);
 
   it("says when a saved sign-in stopped working (expired or access removed)", async () => {
