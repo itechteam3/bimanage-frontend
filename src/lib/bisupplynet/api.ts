@@ -71,6 +71,28 @@ export interface SupplyProduct {
   totalOrders?: number;
   wholesaler: Supplier | string;
   createdAt?: string;
+  /** Cheaper prices for bigger orders (backend #126): up to 5, each above the MOQ and cheaper than the one before. */
+  priceTiers?: SupplyTier[];
+}
+
+export interface SupplyTier {
+  minQty: number;
+  pricePerUnit: number;
+}
+
+/** GET /products/:id/quote?quantity=: the server's price for a quantity. */
+export interface SupplyQuote {
+  quantity: number;
+  pricePerUnit: number;
+  /** The tier reached (its starting quantity), or null for the base price. */
+  tierMinQty: number | null;
+  totalAmount: number;
+  savings: number;
+  nextTier: { minQty: number; pricePerUnit: number; moreUnits: number } | null;
+  basePricePerUnit: number;
+  priceTiers: SupplyTier[];
+  ok: boolean;
+  problems: Array<{ code: "below_moq" | "not_enough_stock" | string; message: string }>;
 }
 
 export interface Paged {
@@ -106,6 +128,10 @@ export interface SupplyOrder {
   trackingNo: string;
   productName: string;
   pricePerUnit: number;
+  /** The price tier the order was priced at (its starting quantity), or null for the base price. */
+  tierMinQty?: number | null;
+  /** The listing's base price when the order was placed (older orders: null). */
+  basePricePerUnit?: number | null;
   quantity: number;
   totalAmount: number;
   status: OrderStatus;
@@ -304,6 +330,7 @@ export interface ProductInput {
   deliveryCapability?: Delivery;
   isAvailable?: boolean;
   images?: string[];
+  priceTiers?: SupplyTier[];
 }
 
 export interface ConnectionRequest {
@@ -445,6 +472,7 @@ export const bsnKeys = {
   reviews: (id: string) => ["bisupplynet", "supplier", id, "reviews"] as const,
   products: (f: ProductFilters) => ["bisupplynet", "products", f] as const,
   product: (id: string) => ["bisupplynet", "product", id] as const,
+  quote: (id: string, quantity: number) => ["bisupplynet", "product", id, "quote", quantity] as const,
   myOrders: ["bisupplynet", "orders", "mine"] as const,
   received: ["bisupplynet", "orders", "received"] as const,
   order: (id: string) => ["bisupplynet", "orders", "detail", id] as const,
@@ -484,6 +512,18 @@ export const useProducts = (f: ProductFilters) =>
   });
 export const useProduct = (id: string) => useQuery({ queryKey: bsnKeys.product(id), queryFn: () => api<SupplyProduct>(`/bisupplynet/products/${enc(id)}`), enabled: Boolean(id) });
 
+export const fetchQuote = (id: string, quantity: number) => api<SupplyQuote>(`/bisupplynet/products/${enc(id)}/quote`, { query: { quantity } });
+/** The server's price for a quantity (tier, total, savings, next tier). */
+export const useQuote = (id: string, quantity: number) =>
+  useQuery({
+    queryKey: bsnKeys.quote(id, quantity),
+    queryFn: () => fetchQuote(id, quantity),
+    enabled: Boolean(id) && Number.isInteger(quantity) && quantity > 0,
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+    retry: false,
+  });
+
 export const useMyOrders = () => useQuery({ queryKey: bsnKeys.myOrders, queryFn: () => api<BuyerOrderRow[]>("/bisupplynet/orders/my-orders") });
 export const useReceivedOrders = () => useQuery({ queryKey: bsnKeys.received, queryFn: () => api<ReceivedOrder[]>("/bisupplynet/orders/received") });
 export const useOrder = (id: string) => useQuery({ queryKey: bsnKeys.order(id), queryFn: () => api<OrderDetail>(`/bisupplynet/orders/${enc(id)}`), enabled: Boolean(id) });
@@ -521,6 +561,23 @@ export const verifyPayment = (reference: string) => api<{ result: VerifyResult; 
 export const useConfirmDelivery = (id: string) => useBsnMutation((_: void) => api<{ message: string }>(`/bisupplynet/orders/${enc(id)}/confirm-delivery`, { method: "PUT" }));
 export const useSetOrderStatus = (id: string) =>
   useBsnMutation((body: { status: Exclude<SellerAction, "message">; expectedBy?: string }) => api<SupplyOrder>(`/bisupplynet/orders/${enc(id)}/status`, { method: "PUT", body }));
+
+/** Selling rules sent with a receipt (the inventory product's channels). */
+export interface ReceiveChannels {
+  retail: { enabled: boolean; price: number | null };
+  wholesale: { enabled: boolean; moq: number | null; tiers: Array<{ minQty: number; unitPrice: number }> };
+}
+export interface ReceiveResult {
+  message: string;
+  product: { _id: string; name: string; stockQuantity: number; costPrice?: number | null };
+  receivedQuantity: number;
+  shortBy: number;
+}
+/** POST /orders/:id/receive: a delivered order into shared inventory, once (409 already_added). */
+export const useReceiveOrder = (id: string) =>
+  useBsnMutation((body: { acceptedQuantity: number; sellingPrice?: number; channels?: ReceiveChannels }) => api<ReceiveResult>(`/bisupplynet/orders/${enc(id)}/receive`, { method: "POST", body }));
+/** The order was already added to inventory: { productId } to link to it. */
+export const alreadyReceived = (err: unknown) => (err instanceof ApiError && err.status === 409 && err.data.code === "already_added" ? { productId: (err.data.productId as string | undefined) ?? null } : null);
 
 export const useFileDispute = () => useBsnMutation((body: NewDispute) => api<{ dispute: DisputeSummary; reference: string; conversationId: string | null }>("/disputes", { method: "POST", body }));
 export const useReplyDispute = (id: string) => useBsnMutation((body: { message: string; evidence?: Attachment[] }) => api<{ message: string }>(`/disputes/${enc(id)}/respond`, { method: "POST", body }));

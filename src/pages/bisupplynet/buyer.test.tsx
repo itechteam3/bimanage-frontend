@@ -77,6 +77,12 @@ beforeEach(() => {
   fb.handlers["GET /bisupplynet/wholesalers/w1"] = () => [200, DETAIL()];
   fb.handlers["GET /bisupplynet/wholesalers/w1/products"] = () => [200, { wholesaler: SUPPLIER, products: [PRODUCT, { ...PRODUCT, _id: "p2", name: "Produce crates", pricePerUnit: 18500, minimumOrderQuantity: 20, unit: "crates" }], total: 2, page: 1, totalPages: 1 }];
   fb.handlers["GET /bisupplynet/products/p1"] = () => [200, PRODUCT];
+  // No tiers on PRODUCT: the base price at every quantity.
+  fb.handlers["GET /bisupplynet/products/p1/quote"] = (_b, _h, url) => {
+    const quantity = Number(url.searchParams.get("quantity"));
+    const problems = quantity < 10 ? [{ code: "below_moq", message: "The minimum order is 10 bags." }] : [];
+    return [200, { quantity, pricePerUnit: 64000, tierMinQty: null, totalAmount: 64000 * quantity, savings: 0, nextTier: null, basePricePerUnit: 64000, priceTiers: [], ok: !problems.length, problems }];
+  };
   fb.handlers["GET /bisupplynet/orders/o1"] = () => [200, DETAIL_ORDER()];
   fb.handlers["POST /upload/attachment"] = () => [200, { url: `https://res.cloudinary.com/demo/image/upload/e${++uploads}.png`, name: `photo-${uploads}.png`, type: "image/png", size: 2048 }];
 });
@@ -167,16 +173,16 @@ describe("10.06 checkout", () => {
     const qty = await screen.findByLabelText(/quantity/i);
     await user.clear(qty);
     await user.type(qty, "5");
-    await user.click(screen.getByRole("button", { name: "Review and pay" }));
+    await user.click(screen.getByRole("button", { name: "Review procurement order" }));
     expect(await screen.findByText("The minimum order is 10 bags.")).toBeInTheDocument();
     expect(last("POST /bisupplynet/orders")).toBeUndefined();
 
     await user.clear(qty);
     await user.type(qty, "12");
-    expect(screen.getByLabelText("Items total")).toHaveValue("₦768,000");
+    await waitFor(() => expect(screen.getByLabelText("Items total")).toHaveValue("₦768,000"));
     await user.type(screen.getByLabelText(/delivery address/i), "14 Adebayo Street, Yaba");
     await user.type(screen.getByLabelText(/contact phone/i), "0803 555 0190");
-    await user.click(screen.getByRole("button", { name: "Review and pay" }));
+    await user.click(screen.getByRole("button", { name: "Review procurement order" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/Pay ₦768,000 into escrow/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Pay securely" }));
@@ -191,7 +197,7 @@ describe("10.06 checkout", () => {
     const user = userEvent.setup();
     const router = renderApp("/bisupplynet/checkout/p1");
     await user.type(await screen.findByLabelText(/delivery address/i), "14 Adebayo Street, Yaba");
-    await user.click(screen.getByRole("button", { name: "Review and pay" }));
+    await user.click(screen.getByRole("button", { name: "Review procurement order" }));
     await user.click(await screen.findByRole("button", { name: "Pay securely" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/bisupplynet/orders/o1"));
     expect(await screen.findByText(/online payments are coming soon/i)).toBeInTheDocument();

@@ -43,6 +43,8 @@ import {
   type SupplyProduct,
 } from "@/lib/bisupplynet/api";
 import { FactsPanel, Heading, Intro, Loading, ProtectionBox, RecordRows, SellTabs, SummaryRows, isNigerianPhone } from "./shared";
+import { checkTierDrafts, draftsFrom, lowestTierPrice, serverTierErrors, tiersFrom, type TierDraft, type TierErrors } from "@/lib/bisupplynet/tiers";
+import { SupplyTierEditor } from "./tiers";
 
 // ── /bisupplynet/sell: where a seller lands ──────────────────────────────
 
@@ -403,6 +405,11 @@ export function ListingsPage() {
   const [blocked, setBlocked] = useState<number | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (products.data ?? []).filter((p) => !q || p.name.toLowerCase().includes(q) || categoryLabel(p.category).toLowerCase().includes(q));
+  }, [products.data, search]);
   const photoFailed = (useLocation().state as { imageProblem?: string[] } | null)?.imageProblem;
 
   const close = () => {
@@ -440,16 +447,16 @@ export function ListingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <Heading
-        title="Your wholesale listings"
-        subtitle="Products other businesses can order from you in bulk."
+        title="Manage wholesale listings"
+        subtitle="Publish products, set wholesale prices and keep available quantities up to date."
         action={
           <ButtonLink to="/bisupplynet/sell/listings/new" size="md">
-            + Add wholesale listing
+            + Add product listing
           </ButtonLink>
         }
       />
       <SellTabs />
-      <Intro>Buyers pay into escrow. You're paid when they confirm delivery.</Intro>
+      <Intro>Set a clear MOQ and bulk price tiers for every listing.</Intro>
       {notice && (
         <p role="status" className="text-body-sm text-success-ink">
           {notice}
@@ -461,7 +468,15 @@ export function ListingsPage() {
         </p>
       ) : null}
       <ErrorNote error={error} fallback="We couldn't update this listing. Please try again." />
-      <Panel>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,2.3fr)_minmax(0,1fr)]">
+      <Panel title="Your wholesale catalogue" subtitle="Manage products buyers can discover on BiSupplyNet.">
+        {(products.data?.length ?? 0) > 0 && (
+          <div role="search" className="mb-4 max-w-md">
+            <Field label="Search listings">
+              <TextInput type="search" value={search} onChange={(ev) => setSearch(ev.target.value)} placeholder="Search your product listings" />
+            </Field>
+          </div>
+        )}
         {products.isLoading ? (
           <Loading label="Loading your listings…" />
         ) : products.error ? (
@@ -474,9 +489,13 @@ export function ListingsPage() {
             body="Add your first wholesale product with its price, minimum order and stock."
             action={<ButtonLink to="/bisupplynet/sell/listings/new" size="md">Add a listing</ButtonLink>}
           />
+        ) : !shown.length ? (
+          <p className="rounded-xl bg-surface-pale p-5 text-body-sm text-ink-muted">No listings match "{search.trim()}".</p>
         ) : (
           <ul aria-label="Your listings" className="flex flex-col divide-y divide-line-subtle">
-            {products.data.map((p) => (
+            {shown.map((p) => {
+              const lowest = lowestTierPrice(p.priceTiers);
+              return (
               <li key={p._id} className="grid grid-cols-[minmax(0,1fr)] gap-3 py-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:items-center lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
                 <div className="flex min-w-0 items-center gap-3">
                   {p.images[0] ? <img src={p.images[0]} alt="" className="size-12 shrink-0 rounded-md object-cover" /> : <span aria-hidden="true" className="size-12 shrink-0 rounded-md bg-surface-tint-blue" />}
@@ -492,6 +511,11 @@ export function ListingsPage() {
                   <p className="text-ink-muted">
                     MOQ {count(p.minimumOrderQuantity)} • {count(p.availableQuantity)} in stock
                   </p>
+                  {lowest !== null && (
+                    <p className="text-ink-brand">
+                      {count(p.priceTiers!.length)} price {p.priceTiers!.length === 1 ? "tier" : "tiers"}, down to {naira(lowest)}
+                    </p>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 md:col-span-2 lg:col-span-1 lg:justify-end">
                   <Status tone={p.isAvailable ? "success" : "neutral"}>{p.isAvailable ? "Visible" : "Hidden"}</Status>
@@ -506,10 +530,21 @@ export function ListingsPage() {
                   </Button>
                 </div>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </Panel>
+      <FactsPanel
+        title="Listing settings"
+        items={[
+          ["Visibility", "BiSupplyNet marketplace"],
+          ["Order minimum", "Set per product"],
+          ["Price tiers", "Add bulk quantity discounts"],
+          ["Stock availability", "Keep available stock accurate"],
+        ]}
+      />
+      </div>
       <Dialog
         open={Boolean(deleting)}
         onClose={close}
@@ -574,19 +609,28 @@ function ListingFormView({ existing }: { existing: SupplyProduct | null }) {
   const navigate = useNavigate();
   const save = useSaveProduct(existing?._id);
   const [images, setImages] = useState<string[]>(existing?.images ?? []);
+  const [tiers, setTiers] = useState<TierDraft[]>(() => draftsFrom(existing?.priceTiers));
+  const [tiersDirty, setTiersDirty] = useState(false);
+  const [tierErrors, setTierErrors] = useState<TierErrors>({});
   const [pending, setPending] = useState<File[]>([]);
   const [imageProblem, setImageProblem] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const { register, handleSubmit, formState, setError: setFieldError } = useForm<ListingForm>({
+  const { register, handleSubmit, formState, control, setError: setFieldError } = useForm<ListingForm>({
     resolver: zodResolver(listingSchema),
     defaultValues: existing
       ? { name: existing.name, description: existing.description, category: existing.category, pricePerUnit: existing.pricePerUnit, unit: existing.unit, minimumOrderQuantity: existing.minimumOrderQuantity, availableQuantity: existing.availableQuantity, deliveryCapability: existing.deliveryCapability ?? "", isAvailable: existing.isAvailable }
       : { name: "", description: "", category: "", pricePerUnit: "" as unknown as number, unit: "", minimumOrderQuantity: 1, availableQuantity: "" as unknown as number, deliveryCapability: "", isAvailable: true },
   });
-  const guard = useLeaveGuard((formState.isDirty || pending.length > 0) && !formState.isSubmitSuccessful);
+  const guard = useLeaveGuard((formState.isDirty || tiersDirty || pending.length > 0) && !formState.isSubmitSuccessful);
   const e = formState.errors;
+  const [moqNow, unitNow] = useWatch({ control, name: ["minimumOrderQuantity", "unit"] });
+  const editTiers = (rows: TierDraft[]) => {
+    setTiers(rows);
+    setTiersDirty(true);
+    setTierErrors({});
+  };
 
   const pick = (list: FileList | null) => {
     setImageProblem(null);
@@ -612,6 +656,10 @@ function ListingFormView({ existing }: { existing: SupplyProduct | null }) {
 
   const onSubmit = handleSubmit(async (v) => {
     setError(null);
+    const listing = { pricePerUnit: Number(v.pricePerUnit), minimumOrderQuantity: Number(v.minimumOrderQuantity) };
+    const tierProblems = checkTierDrafts(tiers, listing);
+    setTierErrors(tierProblems);
+    if (Object.keys(tierProblems).length) return;
     setSaving(true);
     try {
       const saved = await save.mutateAsync({
@@ -624,6 +672,7 @@ function ListingFormView({ existing }: { existing: SupplyProduct | null }) {
         availableQuantity: Number(v.availableQuantity),
         ...(v.deliveryCapability ? { deliveryCapability: v.deliveryCapability as Delivery } : {}),
         isAvailable: v.isAvailable,
+        priceTiers: tiersFrom(tiers),
         ...(existing ? { images } : {}),
       });
       const failed: string[] = [];
@@ -637,7 +686,9 @@ function ListingFormView({ existing }: { existing: SupplyProduct | null }) {
       guard.allow();
       navigate("/bisupplynet/sell/listings", { state: failed.length ? { imageProblem: failed } : undefined });
     } catch (err) {
-      if (!applyFieldErrors(err, setFieldError, ["name", "description", "category", "pricePerUnit", "unit", "minimumOrderQuantity", "availableQuantity", "deliveryCapability"])) setError(err);
+      const onTiers = serverTierErrors(err, tiers, listing.minimumOrderQuantity);
+      if (onTiers) setTierErrors(onTiers);
+      else if (!applyFieldErrors(err, setFieldError, ["name", "description", "category", "pricePerUnit", "unit", "minimumOrderQuantity", "availableQuantity", "deliveryCapability"])) setError(err);
     }
     setSaving(false);
   });
@@ -664,7 +715,7 @@ function ListingFormView({ existing }: { existing: SupplyProduct | null }) {
                   ))}
                 </SelectInput>
               </Field>
-              <Field label="Price per unit (₦)" required error={e.pricePerUnit?.message}>
+              <Field label="Base price per unit (₦)" required hint="For orders from your minimum order quantity" error={e.pricePerUnit?.message}>
                 <TextInput type="number" inputMode="decimal" min={0} {...register("pricePerUnit")} />
               </Field>
               <Field label="Unit" required hint="For example: bag, carton, roll" error={e.unit?.message}>
@@ -676,6 +727,9 @@ function ListingFormView({ existing }: { existing: SupplyProduct | null }) {
               <Field label="Stock available" required error={e.availableQuantity?.message}>
                 <TextInput type="number" inputMode="numeric" min={0} {...register("availableQuantity")} />
               </Field>
+              <div className="min-w-0 md:col-span-2">
+                <SupplyTierEditor rows={tiers} onChange={editTiers} errors={tierErrors} unit={String(unitNow ?? "")} moq={Number(moqNow)} />
+              </div>
               <Field label="Delivery" error={e.deliveryCapability?.message}>
                 <SelectInput {...register("deliveryCapability")}>
                   <option value="">Same as my profile</option>

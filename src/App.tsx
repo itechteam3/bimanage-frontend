@@ -156,6 +156,7 @@ const SupplyCheckoutPage = bsn("CheckoutPage");
 const MySupplyOrdersPage = bsn("MyOrdersPage");
 const SupplyOrderPage = bsn("OrderDetailPage");
 const ConfirmDeliveryPage = bsn("ConfirmDeliveryPage");
+const ReceiveStockPage = bsn("ReceiveStockPage");
 const FileDisputePage = bsn("FileDisputePage");
 const MyDisputesPage = bsn("MyDisputesPage");
 const DisputeDetailPage = bsn("DisputeDetailPage");
@@ -596,6 +597,7 @@ export const routes = [
               // Buyer or seller: notifications and the inbox link here.
               { path: "/bisupplynet/orders/:id", element: either(<SupplyOrderPage />), handle: { section: "BiSupplyNet", back: back("/bisupplynet/orders", SCREENS.bisupplynet) } },
               { path: "/bisupplynet/orders/:id/confirm", element: buy(<ConfirmDeliveryPage />), handle: { section: "BiSupplyNet", back: back("/bisupplynet/orders/:id", SCREENS.bisupplynet) } },
+              { path: "/bisupplynet/orders/:id/receive", element: buy(<ReceiveStockPage />), handle: { section: "BiSupplyNet", back: back("/bisupplynet/orders/:id", SCREENS.bisupplynet) } },
               { path: "/bisupplynet/orders/:id/dispute", element: buy(<FileDisputePage />), handle: { section: "BiSupplyNet", back: back("/bisupplynet/orders/:id", SCREENS.bisupplynet) } },
               { path: "/bisupplynet/disputes", element: buy(<MyDisputesPage />), handle: { section: "BiSupplyNet", back: back("/bisupplynet/suppliers", SCREENS.bisupplynet) } },
               { path: "/bisupplynet/disputes/:id", element: either(<DisputeDetailPage />), handle: { section: "BiSupplyNet", back: back("/bisupplynet/disputes", SCREENS.bisupplynet) } },
