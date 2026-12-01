@@ -48,7 +48,7 @@ export interface Overview {
   period: { range: string; from: string; to: string; days: number; timezone: string };
   users: { total: number; verified: number; suspended: number; closing: number; new: number; newChange: number | null };
   businesses: { freemium: number; standard: number; premium: number; trial: number; startupPackage: number };
-  queues: { openTickets: number; overdueTickets: number; openDisputes: number; suppliersToReview: number; failedRefunds: number; domainsToAdd: number };
+  queues: { openTickets: number; overdueTickets: number; openDisputes: number; suppliersToReview: number; failedRefunds: number; domainsToAdd: number; ticketsAwaitingTeam?: number; lowRatingsThisWeek?: number; serviceRequestsOpen?: number; serviceRequestsOverdue?: number };
   feli: { today: { messages: number; totalTokens: number; peakTokensPerMinute: number; rateLimited: number; busyReplies: number } };
   revenue?: { total: number; plans: number; storeCommission: number; bisupplynetCommission: number; previous: number; change: number | null };
   test?: { plans: number; storeCommission: number; bisupplynetCommission: number; storeSales: number; bisupplynetSales: number; total: number; label: string };
@@ -82,6 +82,33 @@ export interface AdminUserDetail {
   tickets: Array<{ _id: string; ticketNumber: string; subject: string; status: string; priority: string; createdAt: string; link: string }>;
   history: Array<{ action: string; by: string; role?: string; summary?: string | null; reason?: string | null; via?: string; at: string }>;
   suspension: { since: string; reason: string; by: string | null; storeHidden: boolean; supplierPaused: boolean } | null;
+  /** Older API versions leave these out. */
+  sellingChannels?: SellingChannels;
+  storeChannels?: StoreChannels | null;
+  wholesaleBuyers?: WholesaleBuyersSummary | null;
+}
+
+export type ChannelStatus = "active" | "paused" | "available";
+export interface SellingChannels {
+  retail: { status: ChannelStatus; activatedAt: string | null; pausedAt: string | null };
+  wholesale: { status: ChannelStatus; activatedAt: string | null; pausedAt: string | null };
+  mode: "retail" | "wholesale" | "both" | "none";
+  chosen: boolean;
+  /** Worked out from the old account type (not saved yet). */
+  derived: boolean;
+  chosenAt: string | null;
+  migratedAt: string | null;
+  history: Array<{ channel: string; from: string; to: string; at: string; by: string | null }>;
+}
+export interface StoreChannels {
+  retail: { enabled: boolean; live: boolean };
+  wholesale: { enabled: boolean; access: "approval" | "invite"; published: boolean; publishedAt: string | null; moq: number | null; minOrderValue: number | null; tiers: number };
+}
+export type WholesaleBuyerStatus = "pending" | "approved" | "invited" | "rejected" | "revoked";
+export interface WholesaleBuyersSummary {
+  total: number;
+  byStatus: Record<WholesaleBuyerStatus, number>;
+  recent: Array<{ _id: string; businessName: string; contactName: string | null; status: WholesaleBuyerStatus; source: "applied" | "invited"; appliedAt: string; decidedAt: string | null; lastSignInAt: string | null }>;
 }
 
 export type SupplierStatus = "pending" | "info_requested" | "verified" | "rejected";
@@ -109,6 +136,18 @@ export interface SupplierDetail {
   stats: { products: number; paidOrders: number; averageRating: number; totalReviews: number };
   history: Array<{ reference: string; event: string; reason?: string; profileScore?: number; by?: string; at: string }>;
   canDecide: boolean;
+  /** The latest listings with their price tiers (older API versions leave it out). */
+  listings?: SupplierListing[];
+}
+export interface SupplierListing {
+  _id: string;
+  name: string;
+  pricePerUnit: number;
+  unit: string | null;
+  minimumOrderQuantity: number | null;
+  availableQuantity: number | null;
+  isAvailable: boolean;
+  priceTiers: Array<{ minQty: number; pricePerUnit: number }>;
 }
 
 export interface Sla {
@@ -140,6 +179,31 @@ export interface TicketDetail extends TicketRow {
   links: { customer: string | null };
   /** "Report an issue" tickets: the page, app and device it came from. */
   meta?: { issueContext?: import("@/lib/support/issues").IssueContext | null } | null;
+  rating?: { score?: number; comment?: string; ratedAt?: string } | null;
+  reopenCount?: number;
+  timeline?: Array<{ at: string; type: string; title: string; detail?: string }>;
+}
+export interface TicketRatings {
+  days: number;
+  count: number;
+  average: number | null;
+  spread: Record<"1" | "2" | "3" | "4" | "5", number>;
+  recent: Array<{ _id: string; ticketNumber: string; subject: string; score: number; comment: string; ratedAt: string; reopenCount: number; assignedTo: { _id: string; name: string; email: string; avatar?: string | null } | null }>;
+}
+export interface FeliAuditEntry {
+  id: string;
+  kind: "data_access" | "action";
+  user: { id: string; name: string | null; role: string };
+  question: string | null;
+  tools: string[];
+  areas: string[];
+  blocked: Array<{ area: string; tool: string; reason: string }>;
+  action: { name: string; label: string; proposalId: string | null; params: Record<string, unknown> | null } | null;
+  outcome: string;
+  reason: string | null;
+  result: { kind: string; id?: string; label?: string; link?: string } | null;
+  createdAt: string;
+  decidedAt: string | null;
 }
 export interface ServiceRequest {
   _id: string;
@@ -227,7 +291,7 @@ export interface DisputeDetail extends Parties {
   conversationId: string | null;
 }
 export interface SupplyOrderDetail extends Parties {
-  order: { _id: string; trackingNo: string; productName: string; quantity: number; pricePerUnit: number; status: string; deliveryAddress: string; receivingBusiness?: string | null; contactPhone?: string | null; expectedBy?: string | null; shippedAt?: string | null; deliveredAt?: string | null; cancelReason?: string | null; statusHistory: Array<{ status: string; at: string; by?: string }>; createdAt: string };
+  order: { _id: string; trackingNo: string; productName: string; quantity: number; pricePerUnit: number; tierMinQty?: number | null; basePricePerUnit?: number | null; tierSaving?: number; addedToInventoryAt?: string | null; receivedQuantity?: number | null; status: string; deliveryAddress: string; receivingBusiness?: string | null; contactPhone?: string | null; expectedBy?: string | null; shippedAt?: string | null; deliveredAt?: string | null; cancelReason?: string | null; statusHistory: Array<{ status: string; at: string; by?: string }>; createdAt: string };
   money: Money;
   ledger: LedgerEntry[];
   dispute: { _id: string; reference?: string; status: string; link: string } | null;

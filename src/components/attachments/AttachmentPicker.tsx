@@ -8,7 +8,7 @@ import { ATTACHMENT_TYPES, MAX_ATTACHMENTS as MAX, attachmentProblem, sizeLabel,
 // wholesaler verification document).
 
 /** Files uploaded one by one to POST /upload/attachment; shown as removable chips. */
-export function AttachmentPicker({ value, onChange, onBusy, label = "Attachments", max = MAX, required }: { value: Attachment[]; onChange: (next: Attachment[]) => void; onBusy?: (busy: boolean) => void; label?: string; /** Files allowed in all (e.g. what is left of a dispute's 5). */ max?: number; required?: boolean }) {
+export function AttachmentPicker({ value, onChange, onBusy, label = "Attachments", max = MAX, required, upload = uploadAttachment }: { value: Attachment[]; onChange: (next: Attachment[]) => void; onBusy?: (busy: boolean) => void; label?: string; /** Files allowed in all (e.g. what is left of a dispute's 5). */ max?: number; required?: boolean; /** Where files go (the admin area uploads with its own session). */ upload?: (file: File) => Promise<Attachment> }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +31,7 @@ export function AttachmentPicker({ value, onChange, onBusy, label = "Attachments
         continue;
       }
       try {
-        const a = await uploadAttachment(f);
+        const a = await upload(f);
         list = [...list, a];
         onChange(list);
       } catch (err) {

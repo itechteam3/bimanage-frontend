@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { count } from "@/lib/format";
+import { count, naira } from "@/lib/format";
 import { Button, Field, TextInput } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { AdminPage, Toolbar, SearchBox, Metrics, Records, Guidance, Pager, Section, Facts, Pill, ReasonDialog, ErrorBox, Loading, NotAllowedNote, dateOnly, dateTime, words, useDebounced, type Column } from "../components/AdminKit";
@@ -178,6 +178,38 @@ export function SupplierDetailPage() {
           />
         </Section>
       </div>
+      {d.listings && (
+        <Section title={`Listings (${count(d.stats.products)})`}>
+          {d.listings.length ? (
+            <ul className="flex flex-col gap-2" aria-label="Listings">
+              {d.listings.map((l) => (
+                <li key={l._id} className="rounded-lg bg-surface-pale px-3 py-2 text-body-lg">
+                  <p className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="min-w-0 font-semibold text-ink-strong [overflow-wrap:anywhere]">{l.name}</span>
+                    <Pill value={l.isAvailable ? "active" : "paused"} label={l.isAvailable ? "Available" : "Not available"} />
+                  </p>
+                  <p className="text-body-sm text-ink-secondary">
+                    {naira(l.pricePerUnit)}
+                    {l.unit ? ` per ${l.unit}` : " per unit"}
+                    {l.minimumOrderQuantity ? ` · minimum ${count(l.minimumOrderQuantity)}` : ""}
+                    {l.availableQuantity != null ? ` · ${count(l.availableQuantity)} in stock` : ""}
+                  </p>
+                  {l.priceTiers.length > 0 ? (
+                    <p className="mt-1 text-body-sm text-ink-strong">
+                      Price tiers: {l.priceTiers.map((t) => `${count(t.minQty)}+ at ${naira(t.pricePerUnit)}`).join(" · ")}
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-body-sm text-ink-muted">No price tiers</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-body-lg text-ink-secondary">No listings yet.</p>
+          )}
+          {d.stats.products > d.listings.length && <p className="mt-2 text-body-sm text-ink-muted">Showing the latest {d.listings.length}.</p>}
+        </Section>
+      )}
       <Section title="History">
         <ol className="flex flex-col gap-2">
           {d.history.map((h, i) => (

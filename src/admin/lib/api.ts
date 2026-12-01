@@ -29,3 +29,10 @@ export function adminError(err: unknown, fallback = "Something went wrong. Pleas
 }
 
 export const fieldOf = (err: unknown): string | undefined => (err instanceof ApiError && typeof err.data.field === "string" ? err.data.field : undefined);
+
+/** A reply attachment, uploaded with the admin session (POST /admin/upload/attachment). */
+export function adminUploadAttachment(file: File) {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  return adminApi<import("@/lib/attachments").Attachment>("/admin/upload/attachment", { method: "POST", body: form });
+}

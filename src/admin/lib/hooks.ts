@@ -23,6 +23,8 @@ import type {
   SupplyOrderDetail,
   TicketDetail,
   TicketRow,
+  TicketRatings,
+  FeliAuditEntry,
 } from "./types";
 
 type Query = Record<string, string | number | boolean | null | undefined>;
@@ -69,6 +71,9 @@ export const useSupplyOrders = (q: Query) =>
 // ── Support ────────────────────────────────────────────────────────────────
 export const useTickets = (q: Query) => useQuery({ queryKey: k("tickets", q), queryFn: () => adminApi<Paged & { tickets: TicketRow[] }>("/admin/support/tickets", { query: q }), placeholderData: keepPreviousData });
 export const useTicket = (id: string) => useQuery({ queryKey: k("ticket", id), queryFn: () => adminApi<TicketDetail>(`/admin/support/tickets/${id}`) });
+export const useTicketRatings = (days = 30, enabled = true) => useQuery({ queryKey: k("ticket-ratings", days), queryFn: () => adminApi<TicketRatings>("/admin/support/ratings", { query: { days } }), enabled });
+export const useFeliAudit = (q: Query) =>
+  useQuery({ queryKey: k("feli-audit", q), queryFn: () => adminApi<Paged & { entries: FeliAuditEntry[]; business: { _id: string; name: string | null; link: string } }>("/admin/feli/audit", { query: q }), enabled: Boolean(q.business), placeholderData: keepPreviousData });
 export const useAssignees = () => useQuery({ queryKey: k("assignees"), queryFn: () => adminApi<Array<{ _id: string; name: string; email: string; role: string }>>("/admin/support/assignees"), staleTime: 5 * 60_000 });
 export const useServiceRequests = (q: Query) =>
   useQuery({ queryKey: k("service-requests", q), queryFn: () => adminApi<Paged & { requests: ServiceRequest[] }>("/support/admin/service-requests", { query: q }), placeholderData: keepPreviousData });

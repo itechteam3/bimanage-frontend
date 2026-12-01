@@ -18,6 +18,7 @@ const AdminInvitePage = page(auth, "AdminInvitePage");
 const OverviewPage = page(() => import("./pages/OverviewPage"), "OverviewPage");
 const UsersPage = page(() => import("./pages/UsersPages"), "UsersPage");
 const UserDetailPage = page(() => import("./pages/UsersPages"), "UserDetailPage");
+const FeliHistoryPage = page(() => import("./pages/UsersPages"), "FeliHistoryPage");
 const SuppliersPage = page(() => import("./pages/SuppliersPages"), "SuppliersPage");
 const SupplierDetailPage = page(() => import("./pages/SuppliersPages"), "SupplierDetailPage");
 const disputes = () => import("./pages/DisputesPages");
@@ -77,6 +78,7 @@ export const adminRoutes: RouteObject[] = [
       { index: true, element: gate("stats.read", <OverviewPage />), handle: { section: "Overview" } },
       { path: "users", element: gate("users.read", <UsersPage />), handle: { section: "Users" } },
       { path: "users/:id", element: gate("users.read", <UserDetailPage />), handle: { section: "Users" } },
+      { path: "users/:id/feli", element: gate("support.manage", <FeliHistoryPage />), handle: { section: "Users" } },
       { path: "suppliers", element: gate("suppliers.review", <SuppliersPage />), handle: { section: "Supplier KYC" } },
       { path: "suppliers/:id", element: gate("suppliers.review", <SupplierDetailPage />), handle: { section: "Supplier KYC" } },
       { path: "bisupplynet/disputes", element: gate("disputes.read", <DisputesPage />), handle: { section: "Disputes" } },

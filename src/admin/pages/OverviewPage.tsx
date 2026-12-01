@@ -30,15 +30,18 @@ interface QueueRow {
 
 export function queuesOf(o: Overview): QueueRow[] {
   const q = o.queues;
-  const rows: QueueRow[] = [
+  const rows: Array<QueueRow | false> = [
     { key: "overdue", name: "Overdue support tickets", count: q.overdueTickets, priority: "high", state: "Past the reply target", action: "Reply now", to: "/admin/support/tickets?sla=breached", can: "support.manage" },
     { key: "disputes", name: "BiSupplyNet disputes", count: q.openDisputes, priority: "high", state: "Money held until decided", action: "Open evidence", to: "/admin/bisupplynet/disputes", can: "disputes.read" },
     { key: "refunds", name: "Failed refunds", count: q.failedRefunds, priority: "high", state: "A buyer is still owed money", action: "Retry refund", to: "/admin/bisupplynet/orders?refund=failed", can: "money.manage" },
     { key: "suppliers", name: "Supplier verification", count: q.suppliersToReview, priority: "medium", state: "Waiting for a decision", action: "Review KYC", to: "/admin/suppliers?status=pending", can: "suppliers.review" },
     { key: "tickets", name: "Open support tickets", count: q.openTickets, priority: "medium", state: "In the support queue", action: "Assign owner", to: "/admin/support/tickets?status=active", can: "support.manage" },
+    q.serviceRequestsOverdue != null && { key: "launch-overdue", name: "Service requests with no reply in 48h", count: q.serviceRequestsOverdue, priority: "high", state: `${count(q.serviceRequestsOpen ?? 0)} open in all`, action: "Reply now", to: "/admin/services/requests?tab=overdue", can: "support.manage" },
+    q.ticketsAwaitingTeam != null && { key: "awaiting", name: "Tickets waiting on us", count: q.ticketsAwaitingTeam, priority: "medium", state: "The customer is waiting for a reply", action: "Open queue", to: "/admin/support/tickets?view=active", can: "support.manage" },
+    q.lowRatingsThisWeek != null && { key: "ratings", name: "Low ratings this week", count: q.lowRatingsThisWeek, priority: "medium", state: "1 or 2 stars in the last 7 days", action: "Follow up", to: "/admin/support/tickets?tab=ratings", can: "support.manage" },
     { key: "domains", name: "Custom domains to add", count: q.domainsToAdd, priority: "low", state: "Add to the hosting project", action: "Add domains", to: "/admin/store-domains", can: "domains.manage" },
   ];
-  return rows;
+  return rows.filter((r): r is QueueRow => Boolean(r));
 }
 
 export function OverviewPage() {

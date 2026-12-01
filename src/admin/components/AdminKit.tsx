@@ -382,6 +382,11 @@ const TONES: Record<string, StatusTone> = {
   high: "warning",
   medium: "neutral",
   low: "neutral",
+  paused: "warning",
+  invited: "live",
+  revoked: "danger",
+  done: "success",
+  proposed: "warning",
 };
 const LABELS: Record<string, string> = {
   info_requested: "Info requested",

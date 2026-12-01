@@ -343,7 +343,9 @@ export function SupplyOrderDetailPage() {
             <Facts
               rows={[
                 ["Product", `${o.productName} × ${count(o.quantity)}`],
-                ["Price per unit", naira(o.pricePerUnit)],
+                ["Price per unit", o.tierMinQty != null && o.basePricePerUnit != null && o.basePricePerUnit > o.pricePerUnit ? `${naira(o.pricePerUnit)} (tier price from ${count(o.tierMinQty)} units)` : naira(o.pricePerUnit)],
+                o.basePricePerUnit != null && o.basePricePerUnit !== o.pricePerUnit ? ["Base price", naira(o.basePricePerUnit)] : null,
+                o.tierSaving ? ["Buyer saved", naira(o.tierSaving)] : null,
                 ["Placed", dateTime(o.createdAt)],
                 ["Deliver to", o.receivingBusiness ? `${o.receivingBusiness}, ${o.deliveryAddress}` : o.deliveryAddress],
                 ["Contact phone", o.contactPhone || "—"],
@@ -351,6 +353,7 @@ export function SupplyOrderDetailPage() {
                 ["Shipped", dateTime(o.shippedAt)],
                 ["Delivered", dateTime(o.deliveredAt)],
                 o.cancelReason ? ["Cancelled because", o.cancelReason] : null,
+                o.status === "delivered" || o.addedToInventoryAt ? ["Received into stock", o.addedToInventoryAt ? `${dateTime(o.addedToInventoryAt)}${o.receivedQuantity != null ? ` · ${count(o.receivedQuantity)} units` : ""}` : "Not yet"] : null,
               ]}
             />
           </Section>
