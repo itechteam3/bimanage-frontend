@@ -171,6 +171,17 @@ const rev = (name: keyof typeof import("@/pages/reviews/index")) => lazy(() => i
 const PublicReviewsPage = rev("PublicReviewsPage");
 const WriteReviewPage = rev("WriteReviewPage");
 const ReviewSubmittedPage = rev("ReviewSubmittedPage");
+// Start a Business (BiTechTeam launch services): its own chunk.
+const svc = (name: keyof typeof import("@/pages/services/ServicePages")) => lazy(() => import("@/pages/services/ServicePages").then((m) => ({ default: m[name] })));
+const LaunchHubPage = svc("LaunchHubPage");
+const SetupRequestPage = svc("SetupRequestPage");
+const CacOverviewPage = svc("CacOverviewPage");
+const CacRequestPage = svc("CacRequestPage");
+const DomainOverviewPage = svc("DomainOverviewPage");
+const DomainRequestPage = svc("DomainRequestPage");
+const RequestSubmittedPage = svc("RequestSubmittedPage");
+const MyRequestsPage = svc("MyRequestsPage");
+const RequestTrackingPage = svc("RequestTrackingPage");
 const ntf = (name: keyof typeof import("@/pages/notifications/index")) => lazy(() => import("@/pages/notifications/index").then((m) => ({ default: m[name] })));
 const NotificationsPage = ntf("NotificationsPage");
 const NotificationPreferencesPage = ntf("NotificationPreferencesPage");
@@ -501,6 +512,16 @@ export const routes = [
               { path: "/support/service-requests/new", element: <NewServiceRequestPage />, handle: { section: "Support", back: back("/support", SCREENS.support) } },
               { path: "/support/service-requests/:id", element: <ServiceRequestDetailPage />, handle: { section: "Support", back: back("/support", SCREENS.support) } },
               { path: "/support/*", element: <Navigate to="/support" replace /> },
+              // Start a Business: BiTechTeam launch services (CAC, custom domain, business set-up)
+              { path: "/start-a-business", element: <LaunchHubPage />, handle: { section: "Start a Business" } },
+              { path: "/start-a-business/setup", element: <SetupRequestPage />, handle: { section: "Start a Business", back: back("/start-a-business", SCREENS.launch) } },
+              { path: "/start-a-business/cac", element: <CacOverviewPage />, handle: { section: "Start a Business", back: back("/start-a-business", SCREENS.launch) } },
+              { path: "/start-a-business/cac/request", element: <CacRequestPage />, handle: { section: "Start a Business", back: back("/start-a-business/cac", SCREENS.launch) } },
+              { path: "/start-a-business/domain", element: <DomainOverviewPage />, handle: { section: "Start a Business", back: back("/start-a-business", SCREENS.launch) } },
+              { path: "/start-a-business/domain/request", element: <DomainRequestPage />, handle: { section: "Start a Business", back: back("/start-a-business/domain", SCREENS.launch) } },
+              { path: "/services/requests", element: <MyRequestsPage />, handle: { section: "Start a Business", back: back("/start-a-business", SCREENS.launch) } },
+              { path: "/services/requests/:id", element: <RequestTrackingPage />, handle: { section: "Start a Business", back: back("/services/requests", SCREENS.launch) } },
+              { path: "/services/requests/:id/submitted", element: <RequestSubmittedPage />, handle: { section: "Start a Business", back: back("/services/requests/:id", SCREENS.launch) } },
               // FELI AI assistant (11.01–11.05)
               { path: "/feli", element: <FeliAssistantPage />, handle: { section: "FELI AI" } },
               { path: "/feli/review", element: <FeliReviewPage />, handle: { section: "FELI AI", back: back("/feli", SCREENS.feli) } },

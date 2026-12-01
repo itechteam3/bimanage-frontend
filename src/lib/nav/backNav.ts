@@ -60,6 +60,7 @@ export const SCREENS = {
   signIn: { label: "Sign in", to: "/login" },
   createAccount: { label: "Create account", to: "/register" },
   dashboard: { label: "Dashboard", to: "/dashboard" },
+  launch: { label: "Start a Business", to: "/start-a-business" },
   onboarding: { label: "Onboarding", to: "/onboarding" },
   inventory: { label: "Inventory", to: "/inventory" },
   sales: { label: "Sales", to: "/sales" },
