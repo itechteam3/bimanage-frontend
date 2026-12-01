@@ -118,3 +118,17 @@ export function inboxTime(iso: string | null | undefined, now = new Date()): str
   if (diff < 7) return d.toLocaleDateString("en-NG", { weekday: "short" });
   return d.toLocaleDateString("en-NG", { day: "numeric", month: "short" });
 }
+
+/** Attachment history (backend #131): every file shared in this conversation, newest first. */
+export function useConversationFiles(id: string, query: { kind?: import("@/lib/support/api").FileKind | ""; q?: string; page?: number }, enabled = true) {
+  const params = new URLSearchParams();
+  if (query.kind) params.set("kind", query.kind);
+  if (query.q) params.set("q", query.q);
+  if (query.page && query.page > 1) params.set("page", String(query.page));
+  const qs = params.toString();
+  return useQuery({
+    queryKey: [...messageKeys.thread(id), "files", query],
+    queryFn: () => api<import("@/lib/support/api").FileHistory>(`/messages/conversations/${encodeURIComponent(id)}/attachments${qs ? `?${qs}` : ""}`),
+    enabled: enabled && Boolean(id),
+  });
+}

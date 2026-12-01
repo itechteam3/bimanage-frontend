@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { IconAlertTriangle, IconBell, IconBellOff, IconFileText, IconFlag, IconLock, IconMessages, IconPaperclip, IconPlus, IconSearch, IconSend, IconShieldCheck, IconTrash, IconX } from "@tabler/icons-react";
 import { Avatar, Button, ButtonLink, Dialog, EmptyState, Field, Spinner, Status, TextArea, TextInput } from "@/components/ui";
 import { PageTitle } from "@/components/page/Blocks";
+import { FileHistory, type FileHistoryQuery } from "@/components/attachments/FileHistory";
 import { ErrorNote } from "@/components/feedback/ErrorNote";
 import { ApiError } from "@/lib/api/client";
 import { useFeature } from "@/lib/workspace/subscription";
@@ -15,6 +16,7 @@ import {
   inboxTime,
   useBlockConversation,
   useContacts,
+  useConversationFiles,
   useConversations,
   useHideConversation,
   useMuteConversation,
@@ -418,6 +420,7 @@ function ConversationActions({ id, c }: { id: string; c: Thread["conversation"] 
   const [restricted, setRestricted] = useState<BlockRestricted | null>(null);
   const [confirmBlock, setConfirmBlock] = useState(false);
   const [reporting, setReporting] = useState(false);
+  const [filesOpen, setFilesOpen] = useState(false);
   const onBlock = () =>
     block.mutate(undefined, {
       onSuccess: () => setConfirmBlock(false),
@@ -444,6 +447,9 @@ function ConversationActions({ id, c }: { id: string; c: Thread["conversation"] 
               <IconLock aria-hidden="true" className="size-4" /> {c.type === "guest" ? "Close chat" : "Block"}
             </button>
           ))}
+        <button type="button" className={action} onClick={() => setFilesOpen(true)}>
+          <IconPaperclip aria-hidden="true" className="size-4" /> Attachment history
+        </button>
         <button type="button" className={action} onClick={() => setReporting(true)}>
           <IconFlag aria-hidden="true" className="size-4" /> Report
         </button>
@@ -502,7 +508,29 @@ function ConversationActions({ id, c }: { id: string; c: Thread["conversation"] 
         )}
       </Dialog>
       <ReportDialog id={id} open={reporting} onClose={() => setReporting(false)} title={c.title} />
+      <ConversationFiles id={id} open={filesOpen} onClose={() => setFilesOpen(false)} />
     </>
+  );
+}
+
+// Attachment history (Figma "Secure file sharing": History → Attachment history).
+function ConversationFiles({ id, open, onClose }: { id: string; open: boolean; onClose: () => void }) {
+  const [query, setQuery] = useState<FileHistoryQuery>({ kind: "", q: "", page: 1 });
+  const files = useConversationFiles(id, query, open);
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Attachment history"
+      description="Every file shared in this conversation, newest first."
+      actions={
+        <Button variant="outlined" onClick={onClose}>
+          Close
+        </Button>
+      }
+    >
+      <FileHistory data={files.data} isLoading={files.isLoading} error={files.error} onRetry={() => void files.refetch()} query={query} onQuery={setQuery} />
+    </Dialog>
   );
 }
 

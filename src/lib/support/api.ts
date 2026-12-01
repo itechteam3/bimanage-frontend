@@ -45,6 +45,48 @@ export interface Ticket extends TicketSummary {
   closedAt?: string | null;
   /** "Report an issue" tickets: the page, app and device it came from. */
   meta?: { issueContext?: IssueContext | null } | null;
+  /** Resolution and feedback (backend #128). Older servers leave these out. */
+  statusLabel?: string;
+  rating?: { score: number; comment?: string; ratedAt?: string } | null;
+  timeline?: TicketTimelineEntry[];
+  actions?: TicketActions;
+  reopenCount?: number;
+  confirmedAt?: string | null;
+}
+
+export interface TicketTimelineEntry {
+  at: string;
+  type: "submitted" | "assigned" | "support_reply" | "your_reply" | "resolved" | "confirmed" | "reopened" | "rated" | "closed" | string;
+  title: string;
+  detail?: string;
+}
+
+export interface TicketActions {
+  canConfirm: boolean;
+  canReopen: boolean;
+  canRate: boolean;
+  reopenUntil?: string | null;
+}
+
+/** Attachment history (backend #131): files shared on a ticket or in a conversation. */
+export type FileKind = "image" | "pdf" | "document" | "spreadsheet" | "other";
+export interface SharedFile {
+  url: string;
+  name: string;
+  type?: string;
+  size?: number;
+  kind: FileKind;
+  sharedAt: string | null;
+  sharedBy: { name: string; mine: boolean };
+  sourceId?: string | null;
+}
+export interface FileHistory {
+  files: SharedFile[];
+  total: number;
+  page: number;
+  totalPages: number;
+  counts: Record<FileKind | "all", number>;
+  retention?: string;
 }
 
 export interface NewTicket {
@@ -242,10 +284,8 @@ export function useReplyTicket(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: { message: string; attachments?: Attachment[] }) => api<Ticket>(`/support/tickets/${encodeURIComponent(id)}/reply`, { method: "POST", body }),
-    onSuccess: (t) => {
-      if (t && typeof t === "object" && "_id" in t) qc.setQueryData(supportKeys.ticket(id), t);
-      void qc.invalidateQueries({ queryKey: supportKeys.tickets });
-    },
+    // The reply returns the raw ticket; refetch the full view (timeline, actions).
+    onSuccess: () => void qc.invalidateQueries({ queryKey: supportKeys.tickets }),
   });
 }
 
@@ -253,10 +293,40 @@ export function useCloseTicket(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api<Ticket | { message: string }>(`/support/tickets/${encodeURIComponent(id)}/close`, { method: "POST" }),
-    onSuccess: (t) => {
-      if (t && typeof t === "object" && "_id" in t) qc.setQueryData(supportKeys.ticket(id), t);
+    onSuccess: () => void qc.invalidateQueries({ queryKey: supportKeys.tickets }),
+  });
+}
+
+type TicketResult = { message: string; ticket?: Ticket };
+function useTicketAction<B>(id: string, path: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: B) => api<TicketResult>(`/support/tickets/${encodeURIComponent(id)}/${path}`, { method: "POST", body }),
+    onSuccess: (r) => {
+      if (r?.ticket?._id) qc.setQueryData(supportKeys.ticket(id), r.ticket);
       void qc.invalidateQueries({ queryKey: supportKeys.tickets });
     },
+  });
+}
+/** "Yes, it's fixed": closes a resolved ticket, optionally with a rating. */
+export const useConfirmTicket = (id: string) => useTicketAction<{ score?: number; comment?: string }>(id, "confirm");
+/** "It's not fixed": back to support with the reason. */
+export const useReopenTicket = (id: string) => useTicketAction<{ reason: string }>(id, "reopen");
+/** Rate the support once the ticket is resolved. */
+export const useRateTicket = (id: string) => useTicketAction<{ score: number; comment?: string }>(id, "rate");
+
+/** Files shared on a ticket (newest first). */
+export function useTicketFiles(id: string, query: { kind?: FileKind | ""; q?: string; page?: number }, enabled = true) {
+  const params = new URLSearchParams();
+  if (query.kind) params.set("kind", query.kind);
+  if (query.q) params.set("q", query.q);
+  if (query.page && query.page > 1) params.set("page", String(query.page));
+  const qs = params.toString();
+  return useQuery({
+    queryKey: [...supportKeys.ticket(id), "files", query],
+    queryFn: () => api<FileHistory>(`/support/tickets/${encodeURIComponent(id)}/attachments${qs ? `?${qs}` : ""}`),
+    enabled: enabled && Boolean(id),
+    placeholderData: keepPreviousData,
   });
 }
 
