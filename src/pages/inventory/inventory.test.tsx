@@ -3,7 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { tokenStore } from "@/lib/auth/tokenStore";
 import { serverStatus } from "@/lib/api/serverStatus";
-import { installFakeBackend, renderApp, type FakeBackend } from "@/test/fakeBackend";
+import { installFakeBackend, renderApp, testQueryClient, type FakeBackend } from "@/test/fakeBackend";
 import type { Product } from "@/lib/inventory/api";
 
 const SHIRT: Product = { _id: "p1", name: "Classic linen shirt", category: "Clothing", sku: "APP-101", barcode: "8901234567890", sellingPrice: 22500, stockQuantity: 28, totalSold: 4, lowStockThreshold: 10 };
@@ -37,6 +37,21 @@ describe("inventory (09.xx)", () => {
     renderApp("/inventory/products");
     expect(await screen.findByText(/inventory isn't included in your plan/i)).toBeInTheDocument();
     expect(fb.calls.some((c) => c.key === "GET /inventory/products")).toBe(false);
+  });
+
+  it("a failed refresh keeps the last saved stock on screen with a retry", async () => {
+    const STATS = { totalProducts: 2, totalInventoryValue: 0, totalStock: 31, totalSales: 13, stockAvailability: { available: 1, lowStock: 1, outOfStock: 0 }, lowStockProducts: [], topSelling: [] };
+    let fail = false;
+    fb.handlers["GET /inventory/stats"] = () => (fail ? [500, { message: "Server error" }] : [200, STATS]);
+    renderApp("/inventory");
+    expect(await screen.findByText("Inventory overview")).toBeInTheDocument();
+    fail = true;
+    await testQueryClient!.refetchQueries({ queryKey: ["inventory", "stats"] });
+    expect(await screen.findByText(/you're seeing the last saved stock/i)).toBeInTheDocument();
+    expect(screen.getByText("Inventory overview")).toBeInTheDocument();
+    fail = false;
+    await userEvent.setup().click(screen.getByRole("button", { name: "Retry syncing" }));
+    await waitFor(() => expect(screen.queryByText(/you're seeing the last saved stock/i)).not.toBeInTheDocument());
   });
 
   it("lists products with their stock state", async () => {
