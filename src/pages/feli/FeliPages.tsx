@@ -188,7 +188,12 @@ function ChatPanel({
               <div className="flex items-center gap-2 self-start">
                 <FeliAvatar size="sm" decorative />
                 <p role="status" className="flex items-center gap-2 rounded-2xl bg-surface-pale px-4 py-2 text-body-sm text-ink-muted">
-                  <Spinner className="size-4" /> FELI is thinking…
+                  FELI is thinking
+                  <span aria-hidden="true" className="feli-typing flex items-center gap-1">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
                 </p>
               </div>
             </>

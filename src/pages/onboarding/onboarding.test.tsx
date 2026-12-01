@@ -125,6 +125,7 @@ describe("payment return (07.03 / 07.04 / 07.05)", () => {
     renderApp("/onboarding/payment?trxref=BMSP-1&reference=BMSP-1");
     expect(await screen.findByRole("heading", { name: /package activated/i })).toBeInTheDocument();
     expect(screen.getByText("Confirmed")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View subscription" })).toHaveAttribute("href", "/subscription");
   });
 
   it("a failed payment explains next steps and never claims activation", async () => {
