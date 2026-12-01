@@ -80,5 +80,6 @@ export const SCREENS = {
   bisupplynet: { label: "BiSupplyNet", to: "/bisupplynet/suppliers" },
   selling: { label: "Selling", to: "/bisupplynet/sell/earnings" },
   reviews: { label: "Reviews", to: "/reviews" },
+  more: { label: "More", to: "/more" },
   shop: { label: "Shop", to: "/s/:slug" },
 } satisfies Record<string, Screen>;
