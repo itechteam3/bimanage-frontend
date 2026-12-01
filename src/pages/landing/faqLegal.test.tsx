@@ -56,11 +56,11 @@ afterEach(() => {
 const question = (name: RegExp | string) => screen.getByRole("button", { name });
 
 describe("FAQ content (faq.ts)", () => {
-  it("has the 8 topics with stable slugs, 15–25 questions, unique ids and about 6 featured", () => {
-    expect(FAQ_GROUPS.map((g) => g.slug)).toEqual(["getting-started", "billing", "store", "wallet", "bisupplynet", "feli", "security", "account"]);
-    expect(FAQ_GROUPS.map((g) => g.title)).toEqual(["Getting started", "Plans and billing", "Online store and payments", "Wallet and payouts", "BiSupplyNet and escrow", "FELI", "Security and data", "Account"]);
+  it("has the 10 topics with stable slugs, 15–30 questions, unique ids and about 6 featured", () => {
+    expect(FAQ_GROUPS.map((g) => g.slug)).toEqual(["getting-started", "billing", "store", "selling-channels", "wallet", "bisupplynet", "feli", "start-a-business", "security", "account"]);
+    expect(FAQ_GROUPS.map((g) => g.title)).toEqual(["Getting started", "Plans and billing", "Online store and payments", "Selling channels", "Wallet and payouts", "BiSupplyNet and escrow", "FELI", "Start a Business", "Security and data", "Account"]);
     expect(ALL_FAQS.length).toBeGreaterThanOrEqual(15);
-    expect(ALL_FAQS.length).toBeLessThanOrEqual(25);
+    expect(ALL_FAQS.length).toBeLessThanOrEqual(30);
     expect(new Set(ALL_FAQS.map((f) => f.id)).size).toBe(ALL_FAQS.length);
     expect(ALL_FAQS.filter((f) => f.featured)).toHaveLength(6);
   });
