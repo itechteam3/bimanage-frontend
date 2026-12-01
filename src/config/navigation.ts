@@ -96,7 +96,7 @@ export const NAV_AREAS: NavArea[] = [
     hint: "Buy stock from suppliers",
     items: [
       { label: "BiSupplyNet", to: "/bisupplynet", icon: IconTruckDelivery, feature: "bisupplynet", permission: ["accessBiSupplyNet", "sellOnBiSupplyNet"], description: "Buy from trusted suppliers and receive stock" },
-      { label: "International sourcing", to: "/source/international", icon: IconWorld, permission: ["accessBiSupplyNet", "sellOnBiSupplyNet"], description: "Coming soon: import from manufacturers. Register your interest" },
+      { label: "International sourcing", to: "/source/international", icon: IconWorld, permission: ["accessBiSupplyNet", "sellOnBiSupplyNet"], description: "Import from manufacturers: register your interest" },
     ],
   },
   {
