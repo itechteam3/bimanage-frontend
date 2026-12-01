@@ -80,13 +80,13 @@ afterEach(() => {
 const last = (key: string) => [...fb.calls].reverse().find((c) => c.key === key);
 
 describe("Launch Hub", () => {
-  it("lists the services, keeps sourcing as coming soon, and is in the main navigation", async () => {
+  it("lists the services, links sourcing to the interest page, and is in the main navigation", async () => {
     renderApp("/start-a-business");
     expect(await screen.findByRole("heading", { name: "Business Launch Hub" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Start a Business" }).some((a) => a.getAttribute("href") === "/start-a-business")).toBe(true);
     expect(screen.getByRole("link", { name: /Request assistance/ })).toHaveAttribute("href", "/start-a-business/setup");
     const sourcing = screen.getByRole("heading", { name: "International product sourcing" }).closest("li")!;
-    expect(within(sourcing).queryByRole("link")).toBeNull();
+    expect(within(sourcing).getByRole("link", { name: /Register your interest/ })).toHaveAttribute("href", "/source/international");
     expect(await screen.findByText("No active requests yet")).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/Buy 13|—/);
   });
