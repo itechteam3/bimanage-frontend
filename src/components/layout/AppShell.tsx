@@ -75,12 +75,16 @@ function useActiveIndicator(list: RefObject<HTMLUListElement | null>, marker: Re
 }
 
 const COLLAPSED_KEY = "bimanage.nav.collapsed";
+/** Folded until someone opens them (keeps the sidebar short on smaller screens). */
+const FOLDED_BY_DEFAULT: NavAreaKey[] = ["grow"];
 function readCollapsed(): NavAreaKey[] {
   try {
-    const v = JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? "[]");
+    const saved = localStorage.getItem(COLLAPSED_KEY);
+    if (saved === null) return [...FOLDED_BY_DEFAULT];
+    const v = JSON.parse(saved);
     return Array.isArray(v) ? v.filter((k): k is NavAreaKey => NAV_AREAS.some((a) => a.key === k)) : [];
   } catch {
-    return [];
+    return [...FOLDED_BY_DEFAULT];
   }
 }
 
