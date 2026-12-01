@@ -117,8 +117,11 @@ describe("projects (04.04 / 04.06 / 04.02 / 04.07 / 04.08 / 04.03)", () => {
     const grid = await screen.findByRole("grid");
     expect(await within(grid).findByRole("link", { name: "Review stock alerts" })).toHaveAttribute("href", "/projects/p1/tasks/t1");
     expect(screen.getByText(/Tunde Adeyemi · High · Storefront launch/)).toBeInTheDocument();
+    const before = new Set(ranges);
     await userEvent.click(screen.getByRole("button", { name: /next month/i }));
-    await waitFor(() => expect(new Set(ranges).size).toBeGreaterThanOrEqual(3)); // this month, upcoming, next month
+    // Next month asks for a new range. (On the 1st, "this month" and "upcoming"
+    // start on the same day, so counting distinct ranges isn't reliable.)
+    await waitFor(() => expect(ranges.some((r) => !before.has(r))).toBe(true));
   });
 });
 
