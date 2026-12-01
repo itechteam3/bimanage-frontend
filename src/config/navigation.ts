@@ -155,13 +155,23 @@ export const NAV_AREAS: NavArea[] = [
 /** Every sidebar destination, in area order. */
 export const SIDEBAR_NAV: NavItem[] = NAV_AREAS.flatMap((a) => a.items.filter((i) => !i.moreOnly));
 
-/** The area a path belongs to (the most specific destination wins). */
-export function areaFor(pathname: string): NavAreaKey | undefined {
-  let best: { key: NavAreaKey; len: number } | undefined;
+/**
+ * The one destination a path belongs to: the most specific match wins, so
+ * /store/wholesale/buyers is "Wholesale buyers", not also "Online Store".
+ * Only this item is highlighted; parents keep their normal look (a parent
+ * styled as active on the navy sidebar used to vanish).
+ */
+export function activeNav(pathname: string): { area: NavAreaKey; to: string } | undefined {
+  let best: { area: NavAreaKey; to: string } | undefined;
   for (const a of NAV_AREAS)
     for (const i of a.items)
-      if ((pathname === i.to || pathname.startsWith(`${i.to}/`)) && (!best || i.to.length > best.len)) best = { key: a.key, len: i.to.length };
-  return best?.key;
+      if ((pathname === i.to || pathname.startsWith(`${i.to}/`)) && (!best || i.to.length > best.to.length)) best = { area: a.key, to: i.to };
+  return best;
+}
+
+/** The area a path belongs to (the most specific destination wins). */
+export function areaFor(pathname: string): NavAreaKey | undefined {
+  return activeNav(pathname)?.area;
 }
 
 // Mobile tab bar (Figma "BiManage mobile bottom navigation", 26 Nov):
