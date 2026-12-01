@@ -20,7 +20,8 @@ export type Capability =
   | "feli.knowledge"
   | "admins.manage"
   | "audit.read"
-  | "audit.manual";
+  | "audit.manual"
+  | "services.settings";
 
 export interface AdminMe {
   _id: string;
@@ -291,4 +292,115 @@ export interface StoreDomain {
   state?: string;
   status?: string;
   [k: string]: unknown;
+}
+
+// ── Launch services (Start a Business, backend #129) ─────────────────────
+export type LaunchStatus = "submitted" | "awaiting_team" | "awaiting_customer" | "quote_sent" | "processing" | "completed" | "unable_to_proceed";
+export type LaunchType = "cac" | "domain" | "business_setup";
+export interface AdminBrief {
+  _id: string;
+  name?: string;
+  email?: string;
+  avatar?: string | null;
+}
+export interface FirstResponse {
+  targetHours: number;
+  dueAt: string;
+  respondedAt: string | null;
+  state: "met" | "late" | "closed" | "overdue" | "on_track";
+  overdue: boolean;
+}
+export interface LaunchRow {
+  _id: string;
+  requestNumber: string;
+  serviceType: LaunchType;
+  serviceLabel: string;
+  status: LaunchStatus;
+  statusLabel: string;
+  businessName: string;
+  contactEmail: string;
+  domainName: string | null;
+  assignedTo: AdminBrief | null;
+  overdue: boolean;
+  firstResponse: FirstResponse;
+  quoteTotal: number | null;
+  quoteStatus: string | null;
+  refundOwed: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+export type LaunchCounts = Record<LaunchStatus | "open" | "all" | "overdue", number>;
+export interface LaunchDns {
+  nameservers: string[];
+  records: Array<{ type: string; host: string; value: string; ttl?: number | null }>;
+  notes: string;
+}
+export interface LaunchEvent {
+  _id: string;
+  type: string;
+  visibility: "customer" | "internal";
+  internal: boolean;
+  by: "team" | "customer" | "system";
+  actorName: string;
+  from: LaunchStatus | null;
+  status: LaunchStatus | null;
+  statusLabel: string | null;
+  message: string;
+  attachments: Array<{ url: string; name: string; type?: string; size?: number }>;
+  documents: string[];
+  amount: number | null;
+  reference: string | null;
+  at: string;
+}
+export interface LaunchDetail {
+  _id: string;
+  requestNumber: string;
+  serviceType: LaunchType;
+  serviceLabel: string;
+  status: LaunchStatus;
+  statusLabel: string;
+  businessName: string;
+  contactEmail: string;
+  contactPhone: string;
+  description: string;
+  attachments: Array<{ url: string; name: string }>;
+  cac: { entityType: string | null; proposedNames: string[]; natureOfBusiness: string; note: string } | null;
+  domain: {
+    name: string;
+    alreadyOwned: boolean;
+    owner: { name: string; email: string };
+    registrar: string;
+    dns: LaunchDns;
+    registeredAt: string | null;
+    renewalDate: string | null;
+    ownershipNote: string;
+    reminded30At: string | null;
+    reminded7At: string | null;
+  } | null;
+  setup: { needs: string[] } | null;
+  business: string;
+  user: { _id: string; name: string; email: string } | string | null;
+  assignedTo: AdminBrief | null;
+  assignedAt: string | null;
+  firstResponse: FirstResponse;
+  infoRequest: { message: string; documents: string[]; requestedAt: string; open: boolean } | null;
+  quote: {
+    version: number;
+    items: Array<{ description: string; amount: number }>;
+    total: number;
+    currency: "NGN";
+    note: string;
+    status: "sent" | "declined" | "paid" | "withdrawn" | null;
+    sentAt: string | null;
+    declinedAt: string | null;
+    declinedReason: string;
+    paidAt: string | null;
+    paymentReference: string | null;
+  } | null;
+  refunds: Array<{ _id: string; reference: string; amount: number; reason: string; status: "owed" | "settled"; recordedAt: string; settledAt: string | null; note: string }>;
+  unableReason: string;
+  timeline: LaunchEvent[];
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

@@ -260,6 +260,32 @@ export const TOURS: Tour[] = [
     ],
   },
   {
+    id: "launch-hub",
+    paths: ["/start-a-business"],
+    name: "Start a Business",
+    version: 1,
+    steps: [
+      { title: "Start a Business", body: "Get practical help from the BiTechTeam team to register, set up and grow your business." },
+      { target: { heading: "What can we help you with?" }, title: "Pick a service", body: "Business set-up help, CAC registration or a custom domain. Each one starts with a short request." },
+      { target: { heading: "A clear process" }, title: "No surprises", body: "The team reviews your request first. Any fee comes in a quote you approve before work starts." },
+      { target: { heading: "Your service requests" }, title: "Follow your requests", body: "Every request you send shows here with its latest status." },
+      HELP,
+    ],
+  },
+  {
+    id: "service-request",
+    paths: ["/services/requests/:id"],
+    name: "Request tracking",
+    version: 1,
+    steps: [
+      { target: { selector: '[data-app-main] section[aria-label="Request status"]' }, title: "Where your request is", body: "The current status and what happens next. You'll also get a notification and an email when it changes." },
+      { target: { selector: '[data-app-main] section[aria-label="Quote"]' }, title: "Your quote", body: "When BiTechTeam sends a quote, review it here, then pay securely with Paystack or decline it." },
+      { target: { selector: '[data-app-main] form[aria-label="Reply to BiTechTeam"]' }, title: "Reply and send files", body: "Answer questions or send documents. BiTechTeam replies here." },
+      { target: { heading: "Your request timeline" }, title: "Every update", body: "Each step of your request, newest first." },
+      HELP,
+    ],
+  },
+  {
     id: "settings",
     paths: ["/settings"],
     name: "Settings",
@@ -275,11 +301,19 @@ export const TOURS: Tour[] = [
   },
 ];
 
-/** The tour for a path, if it has one. */
-export const tourFor = (pathname: string) => {
+/** Does this path belong to the tour? A ":param" segment matches any one segment. */
+export const tourMatches = (tour: Tour, pathname: string) => {
   const p = pathname.replace(/\/+$/, "") || "/";
-  return TOURS.find((t) => t.paths.includes(p));
+  return tour.paths.some((pattern) => {
+    if (!pattern.includes(":")) return pattern === p;
+    const a = pattern.split("/");
+    const b = p.split("/");
+    return a.length === b.length && a.every((seg, i) => (seg.startsWith(":") ? Boolean(b[i]) : seg === b[i]));
+  });
 };
+
+/** The tour for a path, if it has one. */
+export const tourFor = (pathname: string) => TOURS.find((t) => tourMatches(t, pathname));
 
 export type TourState = Record<string, { status: "completed" | "skipped"; version: number; at?: string | null }>;
 

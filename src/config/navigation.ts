@@ -23,6 +23,7 @@ import {
   IconMail,
   IconBell,
   IconHelpCircle,
+  IconRocket,
   type Icon,
 } from "@tabler/icons-react";
 import type { Feature } from "./plans";
@@ -59,6 +60,7 @@ export interface NavItem {
 // Desktop sidebar, in Figma order (1889:1781; Customers per 09.01).
 export const SIDEBAR_NAV: NavItem[] = [
   { label: "Dashboard", to: "/dashboard", icon: IconLayoutDashboard, permission: "viewDashboard" },
+  { label: "Start a Business", to: "/start-a-business", icon: IconRocket },
   { label: "Inventory", to: "/inventory", icon: IconPackage, feature: "inventory" },
   { label: "Sales", to: "/sales", icon: IconChartBar, feature: "orders", permission: "viewAnalytics" },
   { label: "Orders", to: "/orders", icon: IconReceipt, feature: "orders" },
@@ -121,6 +123,7 @@ export const MORE_MENU: MoreGroup[] = [
       { label: "Wallet", to: "/wallet", icon: IconWallet, ownerOnly: true, description: "Balance, payouts and transactions" },
       { label: "Subscription", to: "/subscription", icon: IconCreditCard, ownerOnly: true, description: "Plan, credits and billing" },
       { label: "Settings", to: "/settings", icon: IconSettings, description: "Business, profile and security" },
+      { label: "Start a Business", to: "/start-a-business", icon: IconRocket, description: "CAC registration, domains and set-up help" },
       { label: "Support", to: "/support", icon: IconLifebuoy, description: "Tickets and service requests" },
       { label: "Help", to: "/support/help", icon: IconHelpCircle, description: "Guides and answers" },
     ],

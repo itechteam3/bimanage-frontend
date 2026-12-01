@@ -22,7 +22,8 @@ export type Topic =
   | "analytics"
   | "support"
   | "reviews"
-  | "customers";
+  | "customers"
+  | "services";
 
 export interface ChangeEvent {
   topic: Topic;
@@ -55,6 +56,8 @@ export const TOPIC_KEYS: Record<Topic, Key[]> = {
   reviews: [["reviews"]],
   // Customer stats follow orders and invoices; edits come as "customers" or customer:updated.
   customers: [["customers"]],
+  // BiTechTeam launch services (Start a Business): the customer's requests.
+  services: [["services"]],
 };
 
 /** Reference data that never changes because of a business event. */
