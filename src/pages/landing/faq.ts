@@ -53,14 +53,6 @@ export const FAQ_GROUPS: FaqGroup[] = [
         ],
       },
       {
-        id: "who-owns-bimanage",
-        q: "Who is behind BiManage?",
-        a: [
-          "BiManage is built and run by the BiManage team. It was founded in June 2023, and the company behind it was registered as BiTechTeam Limited in December 2025.",
-          "The founder and CEO is Samuel Inyima, and the co-founder and CTO is Elijah Ayanlere.",
-        ],
-      },
-      {
         id: "how-to-start",
         featured: true,
         q: "How do I get started?",
