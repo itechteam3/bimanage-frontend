@@ -23,7 +23,9 @@ import {
   useFeliChat,
   useFeliHistory,
   useFeliSuggestions,
+  sourceLink,
   type FeliAccess,
+  type FeliSource,
   type FeliMessage,
   type FeliProposal,
   type FeliUsage,
@@ -327,6 +329,7 @@ function Bubble({
           )}
         </p>
       )}
+      {!mine && <AnswerSources m={m} />}
       {m.restriction && <RestrictionCard restriction={m.restriction} compact />}
       {isLast && m.handoff?.suggested && onAskPerson && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line-card bg-surface-card px-4 py-3">
@@ -344,6 +347,64 @@ function Bubble({
     <div className="flex min-w-0 max-w-[90%] items-start gap-2 self-start">
       <FeliAvatar size="sm" decorative className="mt-1" />
       {body}
+    </div>
+  );
+}
+
+// ── Sources on data-backed answers (backend #132) ────────────────────────
+
+const day = (iso: string, withYear = false) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), timeZone: "Africa/Lagos" });
+/** "1 to 30 Nov 2026", or "As of 1 Dec, 14:02" for snapshots. */
+export function sourceRange(src: Pick<FeliSource, "from" | "to" | "generatedAt">) {
+  if (src.from && src.to) {
+    const a = new Date(src.from);
+    const b = new Date(src.to);
+    const sameMonth = a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth();
+    return sameMonth ? `${a.toLocaleDateString("en-GB", { day: "numeric", timeZone: "Africa/Lagos" })} to ${day(src.to, true)}` : `${day(src.from)} to ${day(src.to, true)}`;
+  }
+  return `As of ${lagosTime(src.generatedAt)}`;
+}
+const BLOCKED_WHY: Record<string, string> = {
+  switched_off: "switched off in What FELI can see",
+  no_permission: "not part of your role",
+  error: "couldn't be read just now",
+};
+
+function AnswerSources({ m }: { m: FeliMessage }) {
+  const sources = m.sources ?? [];
+  const blocked = m.dataAreas?.blocked ?? [];
+  if (!sources.length && !blocked.length) return null;
+  return (
+    <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-line-card bg-surface-card px-4 py-3">
+      {sources.length > 0 && (
+        <>
+          <p className="text-caption font-semibold uppercase text-ink-muted">Sources</p>
+          <ul className="flex flex-col gap-1.5" aria-label="Sources for this answer">
+            {sources.map((src, i) => {
+              const link = sourceLink(src.link);
+              return (
+                <li key={`${src.tool}-${i}`} className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-body-sm">
+                  <span className="font-semibold text-ink-strong">{src.label}</span>
+                  <span className="text-ink-muted">{sourceRange(src)}</span>
+                  {link && (
+                    <Link to={link} className="inline-flex min-h-8 items-center font-semibold text-ink-brand underline underline-offset-2">
+                      Open<span className="sr-only"> {src.label}</span>
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+      {blocked.length > 0 && (
+        <p className="break-words text-body-sm text-ink-muted">
+          FELI didn't use {blocked.map((b) => `${b.label} (${BLOCKED_WHY[b.reason] ?? "not available"})`).join(", ")}.{" "}
+          <Link to="/feli/data-access" className="font-semibold text-ink-brand underline underline-offset-2">
+            What FELI can see
+          </Link>
+        </p>
+      )}
     </div>
   );
 }
@@ -450,6 +511,16 @@ function AccessPanel({ access, usage, onAskPerson }: { access: ReturnType<typeof
         ) : (
           <AccessDetails a={access.data} usage={usage ?? access.data.usage} />
         )}
+        <nav aria-label="FELI settings" className="flex flex-col gap-2 border-t border-line-card pt-4">
+          <h3 className="text-body-lg font-semibold text-ink-strong">Your data, your call</h3>
+          <p className="text-body-sm text-ink-muted">FELI only uses the business records your role can open, and never customer phone numbers or emails.</p>
+          <ButtonLink to="/feli/data-access" variant="outlined" size="md" fullWidth>
+            What FELI can see
+          </ButtonLink>
+          <ButtonLink to="/feli/history" variant="outlined" size="md" fullWidth>
+            Action history
+          </ButtonLink>
+        </nav>
         <div className="flex flex-col gap-2 border-t border-line-card pt-4">
           <h3 className="text-body-lg font-semibold text-ink-strong">Need a person instead?</h3>
           <p className="text-body-sm text-ink-muted">FELI can hand you over to our support team with your recent messages.</p>

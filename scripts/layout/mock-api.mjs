@@ -373,6 +373,27 @@ http.createServer((req, res) => {
   res.end(JSON.stringify(body ?? { message: `no fixture for ${key}` }));
 }).listen(port, () => console.log(`mock api on ${port}`));
 
+// FELI: what FELI can see, action history (backend #132).
+routes["GET /api/feli/data-access"] = {
+  areas: [
+    { key: "sales", label: "Sales", description: "Sales totals by period and channel (retail and wholesale), top products.", enabled: true, allowedForYou: true, active: true, reason: null },
+    { key: "inventory", label: "Inventory", description: "Stock levels, low stock, reserved and available units.", enabled: true, allowedForYou: true, active: true, reason: null },
+    { key: "orders", label: "Orders", description: "Recent and pending orders from sales and the online store.", enabled: true, allowedForYou: true, active: true, reason: null },
+    { key: "customers", label: "Customers", description: "Customer counts and top customers by name. Phone numbers and emails are never shared with FELI.", enabled: false, allowedForYou: true, active: false, reason: "switched_off" },
+    { key: "wallet", label: "Wallet", description: "Wallet balance, money on hold and the next payout.", enabled: true, allowedForYou: true, active: true, reason: null },
+    { key: "bisupplynet", label: "BiSupplyNet", description: "BiSupplyNet purchases, tier pricing savings and stock received.", enabled: true, allowedForYou: true, active: true, reason: null },
+    { key: "wholesale", label: "Wholesale", description: "Wholesale buyers, applications waiting for approval and wholesale orders.", enabled: true, allowedForYou: true, active: true, reason: null },
+  ],
+  canEdit: true, contactDetailsShared: false, updatedAt: P12NOW,
+};
+routes["GET /api/feli/audit"] = {
+  entries: [
+    { id: "a1", kind: "action", user: { id: "u1", name: "Samuel Adebayo" }, question: "Draft an invoice for Tunde Bakare's Lagos Island boutique order of 24 linen shirts", areas: ["orders", "customers"], action: { name: "create_invoice", label: "Draft an invoice" }, outcome: "done", result: { kind: "invoice", id: "i1", label: "INV-2026-0042", link: "/invoices/i1" }, createdAt: P12NOW },
+    { id: "a2", kind: "data_access", user: { id: "u2", name: "Bolanle Ogunleye-Williams" }, question: "How much did tier pricing save me on BiSupplyNet last month?", areas: ["bisupplynet", "sales", "inventory", "wholesale"], action: null, outcome: "answered", result: null, createdAt: P12NOW },
+    { id: "a3", kind: "action", user: { id: "u1", name: "Samuel Adebayo" }, question: "Open a support ticket about my payout", areas: [], action: { name: "open_support_ticket", label: "Open a support ticket" }, outcome: "cancelled", reason: "You cancelled this suggestion.", result: null, createdAt: P12NOW },
+  ],
+  total: 3, page: 1, limit: 20, totalPages: 1, scope: "business",
+};
 // Attachment history (backend #131).
 const P3FILES = {
   files: [
