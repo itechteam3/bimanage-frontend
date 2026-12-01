@@ -12,7 +12,7 @@ export interface CodesOwner {
   roleLabel?: string;
 }
 
-/** "Elijah Ayanlere" → "elijah-ayanlere" (lowercase, spaces to hyphens, no special characters). */
+/** "Ada Okafor" → "ada-okafor" (lowercase, spaces to hyphens, no special characters). */
 export function nameSlug(name: string): string {
   const s = String(name || "")
     .normalize("NFKD")
