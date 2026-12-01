@@ -6,7 +6,10 @@ import type { PublicPlans } from "@/lib/landing/api";
 //
 // Accuracy rule: every answer describes how BiManage works today (checked
 // against the backend code, 2026-11-16; selling channels, Start a Business,
-// FELI sources and support updates added 2026-12-01). PRICES ARE NEVER WRITTEN HERE: use
+// FELI sources and support updates added 2026-12-01) and kept in step with the
+// help centre (backend content/help/*.md) and FELI's knowledge
+// (backend src/config/feliKnowledge.js). Customer-facing wording is "the
+// BiManage team"; BiTechTeam Limited is named only as the parent company. PRICES ARE NEVER WRITTEN HERE: use
 // a placeholder and it is filled in from GET /public/plans at runtime:
 //   {price:<plan>:<monthly|yearly>}   e.g. {price:standard:monthly}
 //   {package:<id>}                    a startup package's one-time amount
@@ -45,16 +48,16 @@ export const FAQ_GROUPS: FaqGroup[] = [
         featured: true,
         q: "What is BiManage?",
         a: [
-          "BiManage is an online platform for running a business in one place, made by BiTechTeam for Nigerian businesses. It covers sales and orders, inventory, invoices, customers, tasks and projects, your own online store for retail and wholesale buyers, a wallet for store earnings, buying from suppliers on BiSupplyNet, help from BiTechTeam to start a business, and FELI, an AI assistant.",
+          "BiManage is an online platform for running a business in one place, made for Nigerian businesses. It covers sales and orders, inventory, invoices, customers, tasks and projects, your own online store for retail buyers and a wholesale portal for business buyers, a wallet for store earnings, buying from suppliers on BiSupplyNet, help from the BiManage team to start a business, and FELI, an AI assistant.",
           "It runs in your web browser on phones, tablets and computers, so there is nothing to install.",
         ],
       },
       {
         id: "who-owns-bimanage",
-        q: "Who owns BiManage?",
+        q: "Who is behind BiManage?",
         a: [
-          "BiManage is a product of BiTechTeam Limited (bitechteam.org), a company that helps people start and manage businesses. BiManage is its business management platform for business owners.",
-          "BiTechTeam was founded in June 2023 and registered as BiTechTeam Limited in December 2025. Its founder and CEO is Samuel Inyima, and its co-founder and CTO is Elijah Ayanlere.",
+          "BiManage is built and run by the BiManage team. It was founded in June 2023, and the company behind it was registered as BiTechTeam Limited in December 2025.",
+          "The founder and CEO is Samuel Inyima, and the co-founder and CTO is Elijah Ayanlere.",
         ],
       },
       {
@@ -137,8 +140,8 @@ export const FAQ_GROUPS: FaqGroup[] = [
         featured: true,
         q: "Can I sell online and take payments?",
         a: [
-          "Yes. On a paid plan (or during a trial or package that includes the store) you can publish your own online store with your products, a flat delivery fee and a checkout. There is no separate tax line. Shoppers pay through Paystack's secure checkout and do not need an account: they check out with their email address and can track the order with its order number.",
-          "Each paid order shows up in your store orders, and your share of the money goes to your BiManage wallet.",
+          "Yes. On a paid plan (or during a trial or package that includes the store) you can publish your own online store with your products and a checkout. Delivery is one flat fee that you set, and there is no separate tax line. Shoppers pay through Paystack's secure checkout and do not need an account: they check out with their email address and can track the order with its order number.",
+          "Each paid order shows up in your store orders, and your share of the money goes to your BiManage wallet. On Premium you can also connect your own domain to the store.",
         ],
         help: "/help/create-your-store",
       },
@@ -169,7 +172,15 @@ export const FAQ_GROUPS: FaqGroup[] = [
         q: "Can I sell wholesale as well as retail?",
         a: [
           "Yes. You can sell retail, wholesale or both from one catalogue and one stock record, so a sale on either channel updates the same stock. Each product can have its own wholesale price, minimum quantity, case pack and volume prices.",
-          "Wholesale buyers order through your wholesale portal. Business buyers apply or you invite them, and prices stay hidden until you approve them. Approved buyers sign in with a code sent to their email and pay through Paystack.",
+          "Wholesale buyers order through your wholesale portal, at your store address followed by /wholesale. Business buyers apply or you invite them by email, and prices stay hidden until you approve them. Approved buyers sign in with a code sent to their email and pay through Paystack.",
+        ],
+      },
+      {
+        id: "wholesale-rules",
+        q: "What rules can I set for wholesale orders?",
+        a: [
+          "You set a minimum order quantity, a case pack, a minimum order value and volume price tiers, for the whole portal and per product. Bigger quantities can never cost more per unit than smaller ones.",
+          "Delivery on wholesale orders is your flat delivery fee, and there is no tax line.",
         ],
       },
     ],
@@ -205,8 +216,8 @@ export const FAQ_GROUPS: FaqGroup[] = [
         id: "what-is-bisupplynet",
         q: "What is BiSupplyNet?",
         a: [
-          "BiSupplyNet is BiManage's wholesale marketplace. Businesses on Standard or Premium (or a trial or package that includes it) can find verified suppliers, place orders and pay inside BiManage. Volume price tiers show how much you save as you buy more, and you can receive delivered stock straight into your inventory.",
-          "Premium businesses can apply to sell on BiSupplyNet as wholesalers; BiTechTeam reviews each application.",
+          "BiSupplyNet is BiManage's wholesale marketplace. Businesses on Standard or Premium (or a trial or package that includes it) can find verified suppliers, place orders and pay inside BiManage. Suppliers can set volume price tiers, so checkout shows the unit price for your quantity and how many more units reach the next tier. Delivered stock can be received straight into your inventory.",
+          "Premium businesses can apply to sell on BiSupplyNet as wholesalers. Applications with a valid CAC number, an uploaded document and a high enough trust score are approved straight away; the rest are reviewed by the BiManage team.",
         ],
       },
       {
@@ -222,7 +233,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
         id: "disputes",
         q: "What if something goes wrong with a wholesale order?",
         a: [
-          "You can open a dispute from the order once it is paid, up to 7 days after delivery. The payment is frozen while BiTechTeam reviews it, and both sides can add evidence.",
+          "You can open a dispute from the order once it is paid, up to 7 days after delivery. The payment is frozen while the BiManage team reviews it, and both sides can add evidence.",
           "The team then releases the payment to the wholesaler, refunds you, or splits it. Refunds go back to you through Paystack.",
         ],
       },
@@ -236,10 +247,18 @@ export const FAQ_GROUPS: FaqGroup[] = [
         id: "what-is-feli",
         q: "What is FELI and what can it do?",
         a: [
-          "FELI is BiManage's AI assistant. It answers questions about using BiManage and about your own sales, stock and orders, showing the source and dates behind each answer. It only uses the data you allow and your role lets you see. It can also suggest actions, such as drafting an invoice, creating a task or opening a support ticket, but nothing happens until you review and approve it.",
+          "FELI is BiManage's AI assistant. It answers questions about using BiManage and about your own sales, stock, orders, customers, wallet, BiSupplyNet and wholesale data. Every figure is worked out from your records, and each answer shows its source and the dates it covers. It can also suggest actions, such as drafting an invoice, creating a task or opening a support ticket, but nothing happens until you review and confirm it.",
           "Freemium businesses get 20 FELI messages a day; paid plans have no daily limit. Like any AI, FELI can make mistakes, so check important answers and figures before you rely on them.",
         ],
         help: "/help/what-feli-can-do",
+      },
+      {
+        id: "feli-data",
+        q: "What data can FELI see?",
+        a: [
+          "Only what you allow. The business owner can switch each area (sales, inventory, orders, customers, wallet, BiSupplyNet and wholesale) on or off under What FELI can see, and a team member's FELI never sees more than their own permissions allow. Only the owner can ask about the wallet.",
+          "Customer phone numbers and email addresses are never shared with FELI. Every time FELI reads your data or suggests an action, it is recorded in the action history.",
+        ],
       },
     ],
   },
@@ -249,18 +268,18 @@ export const FAQ_GROUPS: FaqGroup[] = [
     items: [
       {
         id: "start-a-business",
-        q: "Can BiTechTeam help me start my business?",
+        q: "Can BiManage help me start my business?",
         a: [
-          "Yes. From Start a Business in BiManage you can ask BiTechTeam for help with CAC registration, a custom domain or setting up your business. CAC registration is filed with the Corporate Affairs Commission by an authorised agent working with BiTechTeam.",
-          "Each request shows a clear status as it moves along. The price is quoted for each request, and you pay the quote through Paystack before the work goes ahead.",
+          "Yes. From Start a Business in BiManage you can ask the BiManage team for help with CAC registration, a custom domain or setting up your business. CAC registration is filed with the Corporate Affairs Commission by an authorised agent, not by BiManage itself.",
+          "Each request shows its status as it moves along: Request submitted, Awaiting BiManage team response (usually within 48 hours), Awaiting your information, Quote sent / Awaiting payment, In progress and Completed. The price is quoted for each request, and you pay the quote through Paystack before the work goes ahead. If the team can't help, the request is marked Unable to proceed with a reason, and any fee already paid is refunded.",
         ],
       },
       {
         id: "custom-domain",
         q: "Can I use my own domain name?",
         a: [
-          "Using your own domain for your online store is part of Premium. If you don't have a domain yet, BiTechTeam can help you get one through Start a Business.",
-          "The domain is registered in your name or your business's name, so it stays yours, and BiManage reminds you before it is due for renewal.",
+          "Connecting your own domain to your online store is part of Premium. It must be a sub-domain such as shop.yourbusiness.com, and your BiManage store address keeps working too. If you don't have a domain yet, the BiManage team can help you get one through Start a Business.",
+          "The domain is registered in your name or your business's name, so it stays yours, and BiManage reminds you 30 and 7 days before it is due for renewal.",
         ],
       },
     ],
@@ -305,8 +324,8 @@ export const FAQ_GROUPS: FaqGroup[] = [
         id: "contact-support",
         q: "How do I get help?",
         a: [
-          "Send us a message from the contact page and we'll reply by email, usually within one working day. If you already have an account, you can also open a support ticket inside BiManage or ask FELI. Step-by-step guides for every part of BiManage are in the help centre.",
-          "Each ticket has a timeline of every update. When it's resolved you can confirm it's fixed or reopen it, and rate the help you got.",
+          "Send the BiManage team a message from the contact page and we'll reply by email, usually within one working day. If you already have an account, you can also open a support ticket inside BiManage or ask FELI. Step-by-step guides for every part of BiManage are in the help centre.",
+          "Each ticket has a timeline of every update. When it's marked resolved you can confirm the fix or reopen it, and rate the help from 1 to 5 stars. A closed ticket can be reopened for 14 days; after that, open a new ticket and mention the old ticket number.",
         ],
         links: [{ label: "Contact us", to: "/contact" }, { label: "Help centre", to: "/help" }],
       },
@@ -314,7 +333,8 @@ export const FAQ_GROUPS: FaqGroup[] = [
         id: "quiet-hours",
         q: "Can I pause notifications?",
         a: [
-          "Yes. Set quiet hours in your notification settings for a daily pause. Payment and security alerts always come through.",
+          "Yes. Set quiet hours in your notification settings for a daily pause, for example 10:00 PM to 7:00 AM in your time zone. It is off until you turn it on.",
+          "During quiet hours, emails wait and you get one short summary when the pause ends; in-app notifications still arrive in the bell without pop-ups. Payment and security alerts always come through.",
         ],
       },
     ],

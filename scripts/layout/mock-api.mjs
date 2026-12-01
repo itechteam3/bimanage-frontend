@@ -366,7 +366,8 @@ http.createServer((req, res) => {
   if (path === "/__mode/normal") long = false;
   if (path.startsWith("/__mode/")) { res.writeHead(200, cors); return res.end(JSON.stringify({ long, populated })); }
   if (key === "GET /api/tours") { res.writeHead(tours ? 200 : 404, cors); return res.end(JSON.stringify(tours ? { tours: {} } : { message: "no fixture" })); }
-  const ws = wholesaleRoute(key, req.headers.authorization);
+  // The marketing overlay renames the shop slug; the portal fixture answers for either.
+  const ws = wholesaleRoute(overlayRename ? key.replace("/adunnifashion/", "/elijahapparel/") : key, req.headers.authorization);
   let body = key === "GET /api/dashboard" ? (qs.has("channel") ? channelDashboard(qs.get("channel")) : routes.__dashboard ?? dashboard()) : ws ?? feliRoute(key) ?? routes[key];
   if (body && overlayRename && key !== "GET /api/dashboard") body = overlayRename(body);
   // Writes succeed with an empty object so forms and dialogs can be opened and submitted.

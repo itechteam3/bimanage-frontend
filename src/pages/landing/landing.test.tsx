@@ -40,7 +40,7 @@ const last = (key: string) => [...fb.calls].reverse().find((c) => c.key === key)
 describe("landing page (/)", () => {
   it("signed-out visitors see the landing page with sign-in and sign-up links", async () => {
     renderApp("/");
-    expect(await screen.findByRole("heading", { level: 1, name: /smart business starts with bimanage/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /sell more, stay in stock and get paid/i })).toBeInTheDocument();
     const nav = screen.getByRole("banner");
     expect(within(nav).getAllByRole("link", { name: "Sign in" })[0]).toHaveAttribute("href", "/login");
     expect(within(nav).getAllByRole("link", { name: "Get started" })[0]).toHaveAttribute("href", "/register");
@@ -51,7 +51,7 @@ describe("landing page (/)", () => {
   it("signed-in people still see the landing page at /, with Go to dashboard instead of sign-in buttons", async () => {
     tokenStore.set("tok");
     const router = renderApp("/");
-    expect(await screen.findByRole("heading", { level: 1, name: /smart business starts with bimanage/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /sell more, stay in stock and get paid/i })).toBeInTheDocument();
     await waitFor(() => expect(screen.getAllByRole("link", { name: "Go to dashboard" }).length).toBeGreaterThan(1));
     for (const a of screen.getAllByRole("link", { name: "Go to dashboard" })) expect(a).toHaveAttribute("href", "/start");
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
@@ -171,43 +171,104 @@ describe("landing page (/)", () => {
     expect(hero.textContent).not.toMatch(/[–—]/);
   });
 
-  it("How it works: three numbered steps with icons, no images", async () => {
+  it("How it works: four numbered steps with icons, no images, and sign-up buttons", async () => {
     renderApp("/");
     await screen.findByRole("heading", { level: 1 });
     const section = document.getElementById("how-it-works") as HTMLElement;
-    const steps = within(section).getAllByRole("listitem");
-    expect(steps.map((li) => within(li).getByRole("heading", { level: 3 }).textContent)).toEqual(["Sign up", "Set up your business", "Sell, manage and grow"]);
+    const steps = within(within(section).getByRole("list")).getAllByRole("listitem");
+    expect(steps.map((li) => within(li).getByRole("heading", { level: 3 }).textContent)).toEqual(["Sign up", "Choose how you sell", "Add products and prices", "Sell and get paid"]);
     steps.forEach((li, i) => {
       expect(li).toHaveTextContent(`Step ${i + 1}`);
       expect(li.querySelector("svg")).not.toBeNull();
       expect(li.querySelector("img")).toBeNull();
     });
     expect(steps[0]).toHaveTextContent("Create your account and verify your email. It takes minutes.");
+    expect(within(section).getAllByRole("link").map((a) => a.getAttribute("href"))).toContain("/register");
   });
 
-  it("More ways to sell, buy and grow: channels, BiSupplyNet, Start a Business, FELI and support, with no prices", async () => {
+  it("Who it's for: retailers, wholesalers, both and people starting a business", async () => {
     renderApp("/");
-    const section = await screen.findByRole("region", { name: "More ways to sell, buy and grow" });
-    const cards = within(section).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(cards).toEqual(["Sell retail, wholesale or both", "Buy stock on BiSupplyNet", "Start a Business", "FELI answers from your data", "Support that keeps you posted"]);
-    const text = section.textContent ?? "";
-    expect(text).toMatch(/one catalogue and one stock record/i);
-    expect(text).toMatch(/prices stay hidden until a buyer is approved/i);
+    const section = await screen.findByRole("region", { name: "Built for the way you sell" });
+    expect(within(section).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Retailers", "Wholesalers and distributors", "Retail and wholesale", "Starting a business"]);
+    expect(section.textContent).not.toMatch(/₦|NGN|[–—]/);
+  });
+
+  it("features are organised in the six areas, each with real screenshots and no prices", async () => {
+    const user = userEvent.setup();
+    renderApp("/");
+    const section = await screen.findByRole("region", { name: "One app, organised the way a business runs" });
+    const tabs = within(section).getAllByRole("tab");
+    expect(tabs.map((t) => t.textContent)).toEqual(["Start", "Source", "Sell", "Manage", "Understand", "Grow"]);
+    const seen: string[] = [];
+    for (const tab of tabs) {
+      await user.click(tab);
+      expect(tab).toHaveAttribute("aria-selected", "true");
+      const panel = within(section).getByRole("tabpanel");
+      const imgs = within(panel).getAllByRole("img").filter((i) => /screens\//.test(i.getAttribute("src") ?? ""));
+      expect(imgs.length).toBeGreaterThan(0);
+      seen.push(panel.textContent ?? "");
+    }
+    const text = seen.join(" ");
     expect(text).toMatch(/filed by an authorised agent/i);
+    expect(text).toMatch(/held in escrow until you confirm delivery/i);
+    expect(text).toMatch(/prices stay hidden until you approve them/i);
     expect(text).toMatch(/source and dates/i);
     expect(text).toMatch(/quiet hours/i);
+    expect(text).toMatch(/Ctrl\+K/);
     expect(text).not.toMatch(/₦|NGN|\d{1,3},\d{3}/); // Start a Business is quoted per request
-    expect(text).not.toMatch(/Buy 13|[–—]/);
-    // Signed out, the links sign up first (then land on the feature after onboarding).
-    for (const a of within(section).getAllByRole("link")) expect(a).toHaveAttribute("href", "/register");
+    expect(text).not.toMatch(/BiTechTeam|Buy 13|[–—]/);
+    // Sell has several screens to switch between.
+    await user.click(tabs[2]!);
+    const group = within(section).getByRole("group", { name: "Sell screens" });
+    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["Selling channels", "Wholesale tiers", "Online store", "Wholesale portal"]);
+    await user.click(within(group).getByRole("button", { name: "Wholesale portal" }));
+    expect(within(section).getByAltText("Wholesale portal in BiManage.")).toBeInTheDocument();
   });
 
-  it("signed in, the More ways links go straight to each feature", async () => {
+  it("signed out, feature links sign up first; signed in they go straight to the feature", async () => {
+    renderApp("/");
+    const section = await screen.findByRole("region", { name: "One app, organised the way a business runs" });
+    expect(within(within(section).getByRole("tabpanel")).getByRole("link", { name: /see start a business/i })).toHaveAttribute("href", "/register");
+  });
+
+  it("signed in, the feature link goes straight to the feature", async () => {
     tokenStore.set("tok");
     renderApp("/");
-    const section = await screen.findByRole("region", { name: "More ways to sell, buy and grow" });
-    await waitFor(() => expect(within(section).getByRole("link", { name: /set up your channels/i })).toHaveAttribute("href", "/store/channels"));
-    expect(within(section).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/store/channels", "/bisupplynet/suppliers", "/start-a-business", "/feli", "/support"]);
+    const section = await screen.findByRole("region", { name: "One app, organised the way a business runs" });
+    await waitFor(() => expect(within(section).getByRole("link", { name: /see start a business/i })).toHaveAttribute("href", "/start-a-business"));
+  });
+
+  it("trust signals are the true ones, and the page never says BiTechTeam outside the footer", async () => {
+    renderApp("/");
+    const section = await screen.findByRole("region", { name: "Built to protect your money and your data" });
+    expect(within(section).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "Payments through Paystack", "No card details on BiManage", "Escrow on BiSupplyNet", "Roles and permissions", "You control what FELI sees", "Uploads are checked", "Your data stays yours", "Stronger passwords", "Session control",
+    ]);
+    await screen.findByRole("heading", { name: "Everything your business needs, in one dashboard" });
+    const footer = document.querySelector("footer") as HTMLElement;
+    const main = (document.body.textContent ?? "").replace(footer.textContent ?? "", "");
+    expect(main).not.toMatch(/BiTechTeam|Buy 13/);
+    expect(footer.textContent).toMatch(/BiManage, a product of BiTechTeam Limited/);
+    expect(within(footer).getByRole("link", { name: "BiTechTeam Limited" })).toHaveAttribute("href", "https://bitechteam.org");
+  });
+
+  it("plan comparison is built from the API plans", async () => {
+    renderApp("/");
+    await screen.findByRole("heading", { name: "Freemium" });
+    const table = screen.getByRole("table", { name: "Features in each plan" });
+    expect(within(table).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Feature", "Freemium", "Standard"]);
+    expect(within(table).getByRole("row", { name: /daily use/i })).toHaveTextContent("100 credits");
+    expect(within(table).getByRole("row", { name: /daily use/i })).toHaveTextContent("Unlimited");
+  });
+
+  it("the dashboard section switches between combined, retail and wholesale views", async () => {
+    const user = userEvent.setup();
+    renderApp("/");
+    const preview = await screen.findByRole("region", { name: "Everything your business needs, in one dashboard" });
+    const tabs = within(preview).getAllByRole("tab");
+    expect(tabs.map((t) => t.textContent)).toEqual(["Combined", "Retail", "Wholesale"]);
+    await user.click(tabs[2]!);
+    expect(within(preview).getByAltText(/The BiManage wholesale dashboard/)).toBeInTheDocument();
   });
 
   it("no em or en dashes anywhere in the landing page text", async () => {
@@ -243,7 +304,7 @@ describe("landing page (/)", () => {
     expect(status).toHaveTextContent("9:41");
     expect(frame.querySelector(".lp-phone-island")).not.toBeNull();
     // Feature showcase phones are lazy.
-    expect(screen.getByAltText(/in BiManage on a phone\.$/)).toHaveAttribute("loading", "lazy");
+    expect(screen.getByAltText("Start a Business in BiManage on a phone.")).toHaveAttribute("loading", "lazy");
   });
 
   it("every Contact us link goes to /contact (navbar, mobile menu, footer)", async () => {
