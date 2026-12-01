@@ -80,6 +80,7 @@ export function WhatsNew({ onBrand = false }: { onBrand?: boolean }) {
           </Button>
         }
       >
+        {open && (
         <ul className="flex max-h-[50vh] flex-col gap-4 overflow-y-auto pr-1">
           {WHATS_NEW.map((item) => (
             <li key={item.id} className="rounded-xl border border-line-subtle p-4">
@@ -106,6 +107,7 @@ export function WhatsNew({ onBrand = false }: { onBrand?: boolean }) {
             </li>
           ))}
         </ul>
+        )}
       </Dialog>
     </>
   );

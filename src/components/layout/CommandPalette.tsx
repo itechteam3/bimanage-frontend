@@ -205,6 +205,8 @@ export function CommandPalette() {
       data-command-palette=""
       className="m-auto mt-[10vh] w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-2xl border border-line-subtle bg-surface-card p-0 text-ink-strong shadow-floating backdrop:bg-surface-overlay"
     >
+      {open && (
+        <>
       <h2 id={titleId} className="sr-only">
         Search BiManage
       </h2>
@@ -286,6 +288,8 @@ export function CommandPalette() {
       <p className="hidden border-t border-line-subtle px-4 py-2 text-caption text-ink-muted md:block">
         Use the arrow keys to move, Enter to open and Esc to close.
       </p>
+        </>
+      )}
     </dialog>
   );
 }

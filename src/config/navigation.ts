@@ -89,7 +89,7 @@ export const NAV_AREAS: NavArea[] = [
   {
     key: "source",
     label: "Source",
-    hint: "Buy stock from verified suppliers",
+    hint: "Buy stock from suppliers",
     items: [
       { label: "BiSupplyNet", to: "/bisupplynet", icon: IconTruckDelivery, feature: "bisupplynet", permission: ["accessBiSupplyNet", "sellOnBiSupplyNet"], description: "Buy from trusted suppliers and receive stock" },
     ],
@@ -133,7 +133,7 @@ export const NAV_AREAS: NavArea[] = [
   {
     key: "grow",
     label: "Grow",
-    hint: "Plans, marketing, your domain and help",
+    hint: "Plans, social media, your domain and help",
     items: [
       { label: "Subscription", to: "/subscription", icon: IconCreditCard, ownerOnly: true, description: "Plan, credits and billing" },
       { label: "Social media", to: "/social", icon: IconSpeakerphone, description: "Plan your posts" },

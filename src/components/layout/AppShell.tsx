@@ -291,6 +291,7 @@ function DesktopHeader({ section, user, unread, onLogout, onChangePhoto }: Pick<
         <button
           type="button"
           onClick={openCommandPalette}
+          aria-label={`Search BiManage (${shortcutLabel()})`}
           aria-keyshortcuts="Control+K Meta+K"
           data-tour="search"
           className="flex h-header-action items-center gap-2 rounded-full bg-surface-pale pl-4 pr-2 text-body-sm text-ink-muted hover:bg-surface-tonal"
@@ -335,7 +336,7 @@ function MobileHeader({ user, navState, onLogout }: Pick<AppShellProps, "user" |
           </Link>
         </div>
         <div className="flex items-center gap-0.5">
-          <IconButton tone="on-brand" size="sm" label="Search" data-tour="search" aria-keyshortcuts="Control+K Meta+K" icon={<IconSearch aria-hidden="true" className="size-6" />} onClick={openCommandPalette} />
+          <IconButton tone="on-brand" size="sm" label="Search BiManage" data-tour="search" aria-keyshortcuts="Control+K Meta+K" icon={<IconSearch aria-hidden="true" className="size-6" />} onClick={openCommandPalette} />
           <WhatsNew onBrand />
           <HelpMenu onBrand />
           <IconButton tone="on-brand" size="sm" label="Open menu" aria-expanded={open} icon={<IconMenu2 aria-hidden="true" className="size-6" />} onClick={() => setOpen(true)} />
