@@ -316,6 +316,8 @@ async function runWidth(width, port) {
   }
 
   async function check(r) {
+    // Some screens need fixture state in the browser first (e.g. a wholesale buyer's order).
+    if (r.seed) await b.evaluate(r.seed);
     const landed = await go(r.url);
     let problems = (await b.evaluate(AUDIT(width <= PHONE))) ?? [{ type: "audit-failed", el: "", detail: "page didn't respond" }];
     // Real layout bugs persist; look again once before reporting (skips a frame caught mid-render).

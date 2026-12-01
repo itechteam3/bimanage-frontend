@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePageMeta } from "@/lib/seo/meta";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { payingStore } from "@/lib/store/wholesale";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -673,7 +674,17 @@ export function CheckoutPage() {
 
 // ── 08.16 / 08.17 / 08.18 Payment result ──────────────────────────────────
 
+/** Paystack returns every store order here; a wholesale order goes on to the portal's confirmation. */
 export function PaymentPage() {
+  const { slug } = useStorefront();
+  const [params] = useSearchParams();
+  const reference = params.get("reference") ?? params.get("trxref") ?? "";
+  const paying = payingStore.get(slug);
+  if (reference && paying?.reference === reference) return <Navigate to={`/s/${slug}/wholesale/payment?reference=${encodeURIComponent(reference)}`} replace />;
+  return <RetailPaymentPage />;
+}
+
+function RetailPaymentPage() {
   const { slug, store } = useStorefront();
   const [params] = useSearchParams();
   const qc = useQueryClient();

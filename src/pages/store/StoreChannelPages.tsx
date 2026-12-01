@@ -32,7 +32,7 @@ import { Loading, StoreTabs, WithStore, storefrontPath } from "./shared";
 // ── Shared pieces ─────────────────────────────────────────────────────────
 
 /** Title, lead and the "CHANNELS" chip, then the store tabs. */
-function ChannelHeader({ title, lead }: { title: string; lead: string }) {
+export function ChannelHeader({ title, lead }: { title: string; lead: string }) {
   return (
     <>
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
@@ -47,7 +47,7 @@ function ChannelHeader({ title, lead }: { title: string; lead: string }) {
   );
 }
 
-function Card({ title, subtitle, children, className }: { title: ReactNode; subtitle?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, subtitle, children, className }: { title: ReactNode; subtitle?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={cn("flex min-w-0 flex-col rounded-lg border border-line-card bg-surface-card p-5 lg:p-6", className)}>
       <h2 className="text-[19px] font-semibold leading-7 text-ink-strong">{title}</h2>
@@ -58,7 +58,7 @@ function Card({ title, subtitle, children, className }: { title: ReactNode; subt
 }
 
 /** A side card row with a coloured bar ("Retail channel", "Shared catalogue"…). */
-function BarRow({ title, body, tone }: { title: ReactNode; body: ReactNode; tone: "blue" | "violet" | "green" }) {
+export function BarRow({ title, body, tone }: { title: ReactNode; body: ReactNode; tone: "blue" | "violet" | "green" }) {
   const bar = tone === "blue" ? "bg-accent-blue" : tone === "violet" ? "bg-accent-lavender" : "bg-accent-green";
   return (
     <div className="flex gap-3 rounded-md border border-line-card bg-surface-card px-4 py-3">
@@ -71,7 +71,7 @@ function BarRow({ title, body, tone }: { title: ReactNode; body: ReactNode; tone
   );
 }
 
-function Pill({ tone, children }: { tone: "green" | "blue" | "violet" | "gold" | "grey"; children: ReactNode }) {
+export function Pill({ tone, children }: { tone: "green" | "blue" | "violet" | "gold" | "grey"; children: ReactNode }) {
   const t = { green: "bg-success-bg text-success-ink", blue: "bg-surface-tint-blue text-ink-brand", violet: "bg-surface-tint-violet text-accent-lavender", gold: "bg-surface-tint-gold text-accent-gold", grey: "bg-surface-pale text-ink-muted" }[tone];
   return <span className={cn("inline-flex w-fit items-center rounded-full px-3 py-1 text-[10px] font-medium uppercase tracking-[0.02em]", t)}>{children}</span>;
 }
@@ -103,7 +103,7 @@ const digits = (v: string) => Number(String(v).replace(/[₦,\s]/g, ""));
 const optional = (v: string) => (v.trim() ? digits(v) : null);
 
 /** Server field messages ("wholesale.tiers.0.unitPrice" → message). */
-function fieldMap(err: unknown): Record<string, string> {
+export function fieldMap(err: unknown): Record<string, string> {
   if (!(err instanceof ApiError)) return {};
   const data = err.data as { errors?: Array<{ field: string; message: string }>; field?: string; message?: string };
   const out: Record<string, string> = {};
@@ -517,8 +517,8 @@ function WholesaleSettings({ channels, business }: { channels: StoreChannels; bu
               </p>
             )}
             <div className="flex flex-col-reverse gap-3 md:flex-row md:justify-end">
-              <ButtonLink to="/store/products/channels" variant="secondary">
-                Product visibility
+              <ButtonLink to="/store/wholesale/buyers" variant="secondary">
+                Buyers and publishing
               </ButtonLink>
               <Button onClick={() => void onSave()} loading={save.isPending} loadingText="Saving…" className="md:min-w-[204px]">
                 Save settings

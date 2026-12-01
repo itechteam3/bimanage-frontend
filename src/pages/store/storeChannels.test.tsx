@@ -65,7 +65,7 @@ describe("wholesale storefront settings", () => {
     channels.wholesale.enabled = true;
     fb.handlers["PUT /store/channels"] = (body) => {
       const w = (body as { wholesale: { tiers: Array<{ unitPrice: number }> } }).wholesale;
-      if (w.tiers[1]?.unitPrice > w.tiers[0]?.unitPrice) return [400, { message: "Bigger quantities can't cost more per unit than smaller ones.", field: "wholesale.tiers.1.unitPrice", errors: [{ field: "wholesale.tiers.1.unitPrice", message: "Bigger quantities can't cost more per unit than smaller ones." }] }];
+      if ((w.tiers[1]?.unitPrice ?? 0) > (w.tiers[0]?.unitPrice ?? Infinity)) return [400, { message: "Bigger quantities can't cost more per unit than smaller ones.", field: "wholesale.tiers.1.unitPrice", errors: [{ field: "wholesale.tiers.1.unitPrice", message: "Bigger quantities can't cost more per unit than smaller ones." }] }];
       channels.wholesale = { ...channels.wholesale, ...(body as { wholesale: typeof channels.wholesale }).wholesale };
       return [200, { channels, message: "Store channel settings saved." }];
     };
