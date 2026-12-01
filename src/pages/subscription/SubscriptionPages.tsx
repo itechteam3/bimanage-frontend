@@ -43,7 +43,7 @@ import {
 
 const EYEBROW = "Subscription / Your account";
 const DAY = 86_400_000;
-const PROVISIONAL = "Prices are provisional while BiTechTeam finalises them. You always see the exact amount before you pay.";
+const PROVISIONAL = "Prices are provisional while the BiManage team finalises them. You always see the exact amount before you pay.";
 
 const Loading = ({ label = "Loading your plan…" }: { label?: string }) => (
   <div className="flex justify-center py-16 text-ink-brand" role="status">

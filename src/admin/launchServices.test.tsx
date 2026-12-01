@@ -33,7 +33,7 @@ const DETAIL = {
   serviceType: "domain",
   serviceLabel: "Custom domain help",
   status: "awaiting_team",
-  statusLabel: "Awaiting BiTechTeam response",
+  statusLabel: "Awaiting BiManage team response",
   businessName: "Dior Factory LTD.",
   contactEmail: "sam@x.com",
   contactPhone: "",

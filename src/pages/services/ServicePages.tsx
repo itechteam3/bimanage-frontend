@@ -39,8 +39,8 @@ import {
 } from "@/lib/services/api";
 
 // "Start a Business" (Figma "Business Launch Hub", CAC registration and custom
-// domain assistance): BiTechTeam launch services. Fees only ever come from a
-// quote BiTechTeam sends; nothing is paid when a request is submitted.
+// domain assistance): The BiManage team launch services. Fees only ever come from a
+// quote the BiManage team sends; nothing is paid when a request is submitted.
 
 const HUB = "/start-a-business";
 const OVERVIEW: Record<ServiceType, { to: string; label: string }> = {
@@ -50,7 +50,7 @@ const OVERVIEW: Record<ServiceType, { to: string; label: string }> = {
 };
 const CRUMB: Record<ServiceType, string | null> = { business_setup: null, cac: "CAC Registration", domain: "Custom Domain Assistance" };
 const RENEWAL_NOTE = "We'll remind you 30 days and 7 days before the domain is due for renewal.";
-const AGENT_NOTE = "CAC registration is filed with the Corporate Affairs Commission by an authorised agent working with BiTechTeam.";
+const AGENT_NOTE = "CAC registration is filed with the Corporate Affairs Commission by an authorised agent working with the BiManage team.";
 
 // ── Building blocks ──────────────────────────────────────────────────────
 
@@ -203,7 +203,7 @@ export function LaunchHubPage() {
     <div className="flex flex-col gap-8">
       <Header title="Business Launch Hub" lead="Get practical support to start, organise and grow your business." action={<ButtonLink to="/services/requests">My requests</ButtonLink>} />
       <Hero
-        eyebrow="BiTechTeam · Business services"
+        eyebrow="BiManage team · Business services"
         title="Build your business with the right support"
         action={
           <a href="#services" className="inline-flex h-control-md items-center rounded-lg bg-brand-navy px-5 text-action text-ink-on-brand">
@@ -212,14 +212,14 @@ export function LaunchHubPage() {
         }
         aside={{ title: "You don't have to figure it out alone.", body: "Tell us what you need. We'll review your request and explain the next steps before any service begins." }}
       >
-        From your first business idea to getting your store ready, BiTechTeam helps you take the next step with clear guidance from a real team.
+        From your first business idea to getting your store ready, the BiManage team helps you take the next step with clear guidance from a real team.
       </Hero>
       <section id="services" aria-labelledby="services-title" className="flex scroll-mt-24 flex-col gap-4">
         <div>
           <h2 id="services-title" className="text-title-sm text-ink-strong lg:text-section-title">
             What can we help you with?
           </h2>
-          <p className="mt-1 text-body-sm text-ink-muted">Choose a service. The BiTechTeam team will guide you through the process.</p>
+          <p className="mt-1 text-body-sm text-ink-muted">Choose a service. The BiManage team will guide you through the process.</p>
         </div>
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
           <ServiceCard tag="Manual service" title="Business setup assistance" body="Get help with establishing your business, shaping your plans and preparing your store." to={`${HUB}/setup`} linkLabel="Request assistance" />
@@ -228,7 +228,7 @@ export function LaunchHubPage() {
             tagTone={cacOpen ? "green" : "blue"}
             title="CAC registration assistance"
             body="Get guidance with registering your business through the appropriate CAC process."
-            note={cacOpen ? "Filed by an authorised agent working with BiTechTeam." : cac?.unavailableMessage}
+            note={cacOpen ? "Filed by an authorised agent working with the BiManage team." : cac?.unavailableMessage}
             to={`${HUB}/cac`}
             linkLabel={cacOpen ? "Explore service" : "Learn more"}
           />
@@ -240,11 +240,11 @@ export function LaunchHubPage() {
         title="A clear process from request to next steps"
         steps={[
           ["Tell us what you need", "Share your business stage and the support you're looking for."],
-          ["BiTechTeam reviews your request", "The team checks the details and follows up if anything is missing."],
+          ["The BiManage team reviews your request", "The team checks the details and follows up if anything is missing."],
           ["Agree on the next step", "You'll receive the scope, requirements and any applicable fee before proceeding."],
         ]}
       />
-      <RequestsStrip title="Your service requests" body="Requests you submit will appear here, along with their latest status and updates from BiTechTeam." emptyTitle="No active requests yet" emptyBody="Start with business setup assistance." />
+      <RequestsStrip title="Your service requests" body="Requests you submit will appear here, along with their latest status and updates from the BiManage team." emptyTitle="No active requests yet" emptyBody="Start with business setup assistance." />
     </div>
   );
 }
@@ -264,12 +264,12 @@ export function CacOverviewPage() {
       ) : (
         <>
           <Hero
-            eyebrow="BiTechTeam · Manual CAC service"
+            eyebrow="BiManage team · Manual CAC service"
             title="Register your business with confidence"
             action={open ? <ButtonLink to={`${HUB}/cac/request`}>Start CAC request</ButtonLink> : null}
-            aside={{ title: "Clear steps. Human support.", body: "The BiTechTeam team reviews your request and confirms requirements and fees before anything proceeds." }}
+            aside={{ title: "Clear steps. Human support.", body: "The BiManage team reviews your request and confirms requirements and fees before anything proceeds." }}
           >
-            BiTechTeam helps you understand the registration route, prepare the right details and submit a request for manual review. {AGENT_NOTE}
+            The BiManage team helps you understand the registration route, prepare the right details and submit a request for manual review. {AGENT_NOTE}
           </Hero>
           {!open && (
             <div role="status" className="flex items-start gap-3 rounded-xl bg-surface-tint-blue px-4 py-3 text-body-sm text-ink-strong">
@@ -297,7 +297,7 @@ export function CacOverviewPage() {
         title="A clear process from request to approval"
         steps={[
           ["Tell us what you're registering", "Share your preferred name and basic business details."],
-          ["BiTechTeam reviews the details", "The team confirms the right route and required documents."],
+          ["The BiManage team reviews the details", "The team confirms the right route and required documents."],
           ["Approve the next step", "Review the scope and any fee before work begins."],
         ]}
       />
@@ -312,12 +312,12 @@ export function DomainOverviewPage() {
     <div className="flex flex-col gap-8">
       <Header crumbs={[["Custom Domain Assistance"]]} title="Custom domain assistance" lead="Get help choosing, registering or connecting a domain for your business." action={<ButtonLink to="/services/requests">My requests</ButtonLink>} />
       <Hero
-        eyebrow="BiTechTeam · Manual domain service"
+        eyebrow="BiManage team · Manual domain service"
         title="Give your business a domain of its own"
         action={<ButtonLink to={`${HUB}/domain/request`}>Request domain assistance</ButtonLink>}
-        aside={{ title: "Clear steps. Human support.", body: "The BiTechTeam team checks the domain details, confirms availability and shares the cost before anything proceeds." }}
+        aside={{ title: "Clear steps. Human support.", body: "The BiManage team checks the domain details, confirms availability and shares the cost before anything proceeds." }}
       >
-        BiTechTeam helps you check your preferred domain, arrange registration or connect a domain you already own. The domain is registered in your name or your business's name, so you always keep ownership.
+        The BiManage team helps you check your preferred domain, arrange registration or connect a domain you already own. The domain is registered in your name or your business's name, so you always keep ownership.
       </Hero>
       <section aria-labelledby="domain-choose" className="flex flex-col gap-4">
         <div>
@@ -518,7 +518,7 @@ export function SetupRequestPage() {
     <div className="flex flex-col gap-6">
       {f.guard.dialog}
       <Header title="Business setup assistance" lead="Tell us what you're building and where you need a hand." action={<ButtonLink to={HUB}>Back to hub</ButtonLink>} />
-      <FormIntro eyebrow="BiTechTeam / Manual service" title="Let's get your business moving." body="Share a few details so the BiTechTeam team can understand your needs and recommend the right next step." asideTitle="No commitment yet" asideBody="We'll confirm the scope and any service fee before you decide to proceed." />
+      <FormIntro eyebrow="BiManage team / Manual service" title="Let's get your business moving." body="Share a few details so the BiManage team can understand your needs and recommend the right next step." asideTitle="No commitment yet" asideBody="We'll confirm the scope and any service fee before you decide to proceed." />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
         <form noValidate onSubmit={onSubmit} className="flex min-w-0 flex-col gap-5 rounded-2xl border border-line-card bg-surface-card p-5 shadow-card lg:p-6">
           <div>
@@ -545,11 +545,11 @@ export function SetupRequestPage() {
           </Field>
           {f.contact}
           <ErrorNote error={f.formError} fallback="We couldn't send your request. Please try again." />
-          <SubmitRow label="Submit assistance request" pending={f.pending} disabled={f.uploading || !owner} note="By submitting, you agree that BiTechTeam may contact you about this request." />
+          <SubmitRow label="Submit assistance request" pending={f.pending} disabled={f.uploading || !owner} note="By submitting, you agree that the BiManage team may contact you about this request." />
         </form>
         <NextSteps
           steps={[
-            ["Request received", "Your details are sent to the BiTechTeam team."],
+            ["Request received", "Your details are sent to the BiManage team."],
             ["Initial review", "We'll contact you if we need more information."],
             ["Your next steps", "We'll explain the recommended support, requirements and any fee."],
           ]}
@@ -604,7 +604,7 @@ export function CacRequestPage() {
         </section>
       ) : (
         <>
-          <FormIntro eyebrow="BiTechTeam / Manual CAC service" title="Let's get your registration started." body="Tell us what you're registering and the BiTechTeam team will guide you through the manual process." asideTitle="No payment at submission" asideBody="We'll confirm eligibility, required documents and any service fee before you approve the next step." />
+          <FormIntro eyebrow="BiManage team / Manual CAC service" title="Let's get your registration started." body="Tell us what you're registering and the BiManage team will guide you through the manual process." asideTitle="No payment at submission" asideBody="We'll confirm eligibility, required documents and any service fee before you approve the next step." />
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
             <form noValidate onSubmit={onSubmit} className="flex min-w-0 flex-col gap-5 rounded-2xl border border-line-card bg-surface-card p-5 shadow-card lg:p-6">
               <div>
@@ -640,11 +640,11 @@ export function CacRequestPage() {
               {f.contact}
               {f.errors.serviceType && <p className="text-body-sm text-danger">{f.errors.serviceType}</p>}
               <ErrorNote error={f.formError} fallback="We couldn't send your request. Please try again." />
-              <SubmitRow label="Submit CAC request" pending={f.pending} disabled={f.uploading || !owner} note="By submitting, you agree that BiTechTeam may contact you about this CAC request." />
+              <SubmitRow label="Submit CAC request" pending={f.pending} disabled={f.uploading || !owner} note="By submitting, you agree that the BiManage team may contact you about this CAC request." />
             </form>
             <NextSteps
               steps={[
-                ["Initial review", "BiTechTeam checks the registration route and details."],
+                ["Initial review", "The BiManage team checks the registration route and details."],
                 ["Document checklist", "The team confirms which supporting documents are needed."],
                 ["Fee and approval", "You review and approve the scope and fee before work starts."],
               ]}
@@ -703,7 +703,7 @@ export function DomainRequestPage() {
     <div className="flex flex-col gap-6">
       {f.guard.dialog}
       <Header crumbs={[["Custom Domain Assistance", `${HUB}/domain`]]} title="Custom domain assistance request" lead="Tell us which domain you want and what you need help with." action={<ButtonLink to={`${HUB}/domain`}>Back to domain assistance</ButtonLink>} />
-      <FormIntro eyebrow="BiTechTeam / Manual domain service" title="Let's get your domain sorted." body="Share your preferred domain and the BiTechTeam team will guide you through the manual process." asideTitle="No payment at submission" asideBody="We'll check availability and confirm the domain price and service fee before you approve the next step." />
+      <FormIntro eyebrow="BiManage team / Manual domain service" title="Let's get your domain sorted." body="Share your preferred domain and the BiManage team will guide you through the manual process." asideTitle="No payment at submission" asideBody="We'll check availability and confirm the domain price and service fee before you approve the next step." />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
         <form noValidate onSubmit={onSubmit} className="flex min-w-0 flex-col gap-5 rounded-2xl border border-line-card bg-surface-card p-5 shadow-card lg:p-6">
           <div>
@@ -750,7 +750,7 @@ export function DomainRequestPage() {
           </Field>
           {f.contact}
           <ErrorNote error={f.formError} fallback="We couldn't send your request. Please try again." />
-          <SubmitRow label="Submit domain request" pending={f.pending} disabled={f.uploading || !owner} note="By submitting, you agree that BiTechTeam may contact you about this domain request." />
+          <SubmitRow label="Submit domain request" pending={f.pending} disabled={f.uploading || !owner} note="By submitting, you agree that the BiManage team may contact you about this domain request." />
         </form>
         <NextSteps
           steps={[
@@ -770,7 +770,7 @@ export function DomainRequestPage() {
 const SUBMITTED_STEPS: Record<ServiceType, Array<[string, string]>> = {
   business_setup: [
     ["Request submitted", "Your request is safely recorded in BiManage."],
-    ["BiTechTeam review", "The team reviews your information and may contact you for clarification."],
+    ["The BiManage team review", "The team reviews your information and may contact you for clarification."],
     ["Confirm the service", "You review the recommended scope and any fee before work begins."],
   ],
   cac: [
@@ -792,7 +792,7 @@ function StatusCard({ r, title, body, actions, note }: { r: ServiceRequestView; 
       <span aria-hidden="true" className="flex size-16 items-center justify-center rounded-full bg-success-bg text-accent-teal">
         <Icon className="size-7" />
       </span>
-      <Eyebrow>BiTechTeam · {SERVICE_NAMES[r.serviceType]}</Eyebrow>
+      <Eyebrow>BiManage team · {SERVICE_NAMES[r.serviceType]}</Eyebrow>
       <h2 className="text-title-md text-ink-strong lg:text-title-lg">{title}</h2>
       <p className="text-body-sm text-ink-muted">{body}</p>
       <dl className="grid grid-cols-[minmax(0,1fr)] gap-1 rounded-xl bg-surface-tint-blue px-4 py-3 md:grid-cols-2">
@@ -838,7 +838,7 @@ export function RequestSubmittedPage() {
       <StatusCard
         r={r}
         title="Your request is in good hands."
-        body={`The BiTechTeam team has received your request. We'll review the details and respond within ${hours} hours.`}
+        body={`The BiManage team has received your request. We'll review the details and respond within ${hours} hours.`}
         actions={
           <>
             <ButtonLink to={HUB}>Back to Business Launch Hub</ButtonLink>
@@ -847,7 +847,7 @@ export function RequestSubmittedPage() {
             </ButtonLink>
           </>
         }
-        note={`Please mention ${r.requestNumber} if you contact BiTechTeam about this request.`}
+        note={`Please mention ${r.requestNumber} if you contact the BiManage team about this request.`}
       />
       <Steps title="What happens next?" steps={SUBMITTED_STEPS[r.serviceType]} tags={["Received", "Next", "Your approval"]} />
     </div>
@@ -869,7 +869,7 @@ export function MyRequestsPage() {
   const rows: ServiceRequestRow[] = list.data?.requests ?? [];
   return (
     <div className="flex flex-col gap-6">
-      <Header crumbs={[["My requests"]]} title="My service requests" lead="Every request you've sent to BiTechTeam, with its latest status." action={<ButtonLink to={HUB}>Back to hub</ButtonLink>} />
+      <Header crumbs={[["My requests"]]} title="My service requests" lead="Every request you've sent to the BiManage team, with its latest status." action={<ButtonLink to={HUB}>Back to hub</ButtonLink>} />
       <div role="tablist" aria-label="Show" className="flex flex-wrap gap-1">
         {FILTERS.map(([v, l]) => (
           <button key={l} role="tab" type="button" aria-selected={filter === v} onClick={() => setParams({ status: v }, { replace: true })} className={cn("h-10 rounded-lg px-4 text-body-lg font-semibold", filter === v ? "bg-surface-tonal text-ink-brand" : "text-ink-secondary hover:bg-surface-pale")}>
@@ -920,20 +920,20 @@ const TRACK_TITLE: Record<ServiceType, string> = { business_setup: "Business set
 const HEADLINE: Record<ServiceStatus, string> = {
   submitted: "Your request is in good hands.",
   awaiting_team: "Your request is being reviewed.",
-  awaiting_customer: "BiTechTeam needs a little more information.",
+  awaiting_customer: "The BiManage team needs a little more information.",
   quote_sent: "Your quote is ready.",
   processing: "Work on your request has started.",
   completed: "Your request is complete.",
   unable_to_proceed: "We couldn't proceed with this request.",
 };
 const BODY: Record<ServiceStatus, string> = {
-  submitted: "Your request is recorded. The BiTechTeam team will review the details and contact you.",
-  awaiting_team: "Your request is recorded. The BiTechTeam team is checking the details and will update you if anything else is needed.",
-  awaiting_customer: "Reply below with the details or documents BiTechTeam asked for, so the team can continue.",
+  submitted: "Your request is recorded. The BiManage team will review the details and contact you.",
+  awaiting_team: "Your request is recorded. The BiManage team is checking the details and will update you if anything else is needed.",
+  awaiting_customer: "Reply below with the details or documents the BiManage team asked for, so the team can continue.",
   quote_sent: "Review the quote below. Work starts once the payment is confirmed, and you can decline if it isn't right for you.",
-  processing: "The BiTechTeam team is working on your request and will update you here.",
-  completed: "BiTechTeam has finished this request. You can still see every update below.",
-  unable_to_proceed: "BiTechTeam couldn't continue with this request. The reason is below.",
+  processing: "The BiManage team is working on your request and will update you here.",
+  completed: "The BiManage team has finished this request. You can still see every update below.",
+  unable_to_proceed: "The BiManage team couldn't continue with this request. The reason is below.",
 };
 
 const EVENT_LABEL: Record<string, string> = {
@@ -1011,7 +1011,7 @@ function RequestDetails({ r }: { r: ServiceRequestView }) {
           </div>
           <div className="rounded-xl bg-surface-pale p-4">
             <h3 className="text-body-sm font-semibold text-ink-strong">Registrar</h3>
-            <p className="mt-1 break-words text-body-sm text-ink-strong">{d.registrar || "BiTechTeam will confirm the registrar."}</p>
+            <p className="mt-1 break-words text-body-sm text-ink-strong">{d.registrar || "The BiManage team will confirm the registrar."}</p>
             {(d.registeredAt || d.renewalDate) && (
               <div className="mt-2">
                 <Rows rows={[d.registeredAt ? ["Registered", shortDate(d.registeredAt)] : null, d.renewalDate ? ["Renews", shortDate(d.renewalDate)] : null]} />
@@ -1022,7 +1022,7 @@ function RequestDetails({ r }: { r: ServiceRequestView }) {
           <div className="rounded-xl bg-surface-pale p-4">
             <h3 className="text-body-sm font-semibold text-ink-strong">DNS</h3>
             {dnsEmpty ? (
-              <p className="mt-1 text-body-sm text-ink-muted">BiTechTeam adds the DNS settings here once the domain is set up.</p>
+              <p className="mt-1 text-body-sm text-ink-muted">The BiManage team adds the DNS settings here once the domain is set up.</p>
             ) : (
               <div className="mt-1 flex flex-col gap-2 text-body-sm text-ink-strong">
                 {d.dns.nameservers.length > 0 && <p className="break-words">Nameservers: {d.dns.nameservers.join(", ")}</p>}
@@ -1100,7 +1100,7 @@ function QuoteCard({ r, paymentsAvailable, owner }: { r: ServiceRequestView; pay
         {q.note && <p className="whitespace-pre-wrap rounded-xl bg-surface-pale px-4 py-3 text-body-sm text-ink-strong">{q.note}</p>}
         {r.actions.pay && (
           <>
-            {!paymentsAvailable && <p className="rounded-xl bg-surface-tint-warm px-4 py-3 text-body-sm text-ink-strong">Online payments are paused right now. Please try again later, or reply below and BiTechTeam will help.</p>}
+            {!paymentsAvailable && <p className="rounded-xl bg-surface-tint-warm px-4 py-3 text-body-sm text-ink-strong">Online payments are paused right now. Please try again later, or reply below and the BiManage team will help.</p>}
             {!owner && <p className="text-body-sm text-ink-muted">Only the business owner can pay or decline this quote.</p>}
             <p className="text-caption text-ink-muted">You'll pay securely with Paystack. Work starts once the payment is confirmed.</p>
             <ErrorNote error={pay.error} fallback="We couldn't start the payment. Please try again." />
@@ -1120,7 +1120,7 @@ function QuoteCard({ r, paymentsAvailable, owner }: { r: ServiceRequestView; pay
         open={declining}
         onClose={() => setDeclining(false)}
         title="Decline this quote?"
-        description="BiTechTeam will be told and can send a new quote or talk through other options with you."
+        description="The BiManage team will be told and can send a new quote or talk through other options with you."
         actions={
           <>
             <Button variant="secondary" onClick={() => setDeclining(false)} disabled={decline.isPending}>
@@ -1134,7 +1134,7 @@ function QuoteCard({ r, paymentsAvailable, owner }: { r: ServiceRequestView; pay
       >
         <div className="flex flex-col gap-3">
           <Field label="Reason (optional)">
-            <TextArea rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Tell BiTechTeam why, so they can help" />
+            <TextArea rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Tell the BiManage team why, so they can help" />
           </Field>
           <ErrorNote error={decline.error} fallback="We couldn't decline the quote. Please try again." />
         </div>
@@ -1167,11 +1167,11 @@ function ReplyBox({ r }: { r: ServiceRequestView }) {
     );
   };
   return (
-    <form noValidate onSubmit={send} aria-label="Reply to BiTechTeam" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-line-card bg-surface-card p-5 shadow-card lg:p-6">
-      <h2 className="text-title-sm text-ink-strong">{r.status === "awaiting_customer" ? "Send the information" : "Message BiTechTeam"}</h2>
+    <form noValidate onSubmit={send} aria-label="Reply to the BiManage team" className="flex min-w-0 flex-col gap-4 rounded-2xl border border-line-card bg-surface-card p-5 shadow-card lg:p-6">
+      <h2 className="text-title-sm text-ink-strong">{r.status === "awaiting_customer" ? "Send the information" : "Message the BiManage team"}</h2>
       {sent && (
         <p role="status" className="flex items-center gap-2 rounded-xl bg-success-bg px-4 py-3 text-body-sm text-success">
-          <IconCircleCheck aria-hidden="true" className="size-5 shrink-0" /> Message sent. BiTechTeam will reply here.
+          <IconCircleCheck aria-hidden="true" className="size-5 shrink-0" /> Message sent. The BiManage team will reply here.
         </p>
       )}
       <Field label="Your message" error={error}>
@@ -1274,7 +1274,7 @@ export function RequestTrackingPage() {
           {r.quote && <QuoteCard r={r} paymentsAvailable={catalog.data?.paymentsAvailable ?? true} owner={owner} />}
           {r.refundInProgress && (
             <Card title="Refund in progress" tone="blue">
-              <p className="text-body-sm text-ink-strong">BiTechTeam is refunding your payment for this request. You'll get a notification when it has been sent.</p>
+              <p className="text-body-sm text-ink-strong">The BiManage team is refunding your payment for this request. You'll get a notification when it has been sent.</p>
             </Card>
           )}
           {r.status === "unable_to_proceed" && r.unableReason && (

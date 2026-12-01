@@ -112,7 +112,7 @@ export function SupportPage() {
           onRetry={() => void requests.refetch()}
           empty="No service requests yet."
           footer={requests.data && <Pager page={requests.data.page} totalPages={requests.data.totalPages} onPage={(p) => setParams({ tab, page: String(p) }, { replace: true })} />}
-          side={<Guidance title="Service requests" rules={["Contact the business within 48 hours.", "Keep the status up to date as the work moves.", "Notes are for the BiTechTeam team only."]} />}
+          side={<Guidance title="Service requests" rules={["Contact the business within 48 hours.", "Keep the status up to date as the work moves.", "Notes are for the BiManage team only."]} />}
         />
       )}
     </AdminPage>
@@ -176,7 +176,7 @@ export function TicketDetailPage() {
               {d.replies.map((r) => (
                 <li key={r._id} className={cn("rounded-lg p-3", r.by === "admin" ? "ml-6 bg-surface-tonal" : "mr-6 bg-surface-pale")}>
                   <p className="flex flex-wrap items-center gap-2 text-body-sm text-ink-secondary">
-                    {r.by === "admin" ? <AdminName name={`${r.name || "BiTechTeam"} (BiTechTeam)`} avatar={r.avatar} small /> : r.name || "Customer"} · {dateTime(r.createdAt)}
+                    {r.by === "admin" ? <AdminName name={`${r.name || "BiManage team"} (BiManage team)`} avatar={r.avatar} small /> : r.name || "Customer"} · {dateTime(r.createdAt)}
                   </p>
                   <p className="mt-1 whitespace-pre-wrap text-body-lg text-ink-strong">{r.message}</p>
                   {r.attachments.map((a, i) => (

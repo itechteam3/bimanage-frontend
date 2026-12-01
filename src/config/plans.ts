@@ -1,6 +1,6 @@
 // Plan gating, config-driven. Mirrors the backend's src/config/features.js
 // (the server is the source of truth and enforces it; this only decides
-// what the UI shows). Change a flag here when BiTechTeam settles a plan
+// what the UI shows). Change a flag here when the BiManage team settles a plan
 // question — no component code changes needed.
 //
 // BiSupplyNet (decided 2026-11-13): Standard and Premium can buy from

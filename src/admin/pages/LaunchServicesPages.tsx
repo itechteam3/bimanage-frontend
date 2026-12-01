@@ -215,7 +215,7 @@ function Timeline({ d }: { d: LaunchDetail }) {
             <span className="font-semibold text-ink-strong">{e.type === "status" && e.statusLabel ? `Status: ${e.statusLabel}` : EVENT[e.type] ?? e.type}</span>
             {e.internal && <Pill value="draft" label="Internal" />}
             <span>
-              {e.by === "customer" ? e.actorName || "Customer" : e.by === "team" ? e.actorName || "BiTechTeam" : "BiManage"} · {dateTime(e.at)}
+              {e.by === "customer" ? e.actorName || "Customer" : e.by === "team" ? e.actorName || "BiManage team" : "BiManage"} · {dateTime(e.at)}
             </span>
           </p>
           {e.message && <p className="mt-1 whitespace-pre-wrap break-words text-body-lg text-ink-strong">{e.message}</p>}
@@ -533,7 +533,7 @@ export function LaunchRequestPage() {
           )}
           <Section title="Internal note">
             <div className="flex flex-col gap-3">
-              <Field label="Note (BiTechTeam only, never shown to the customer)">
+              <Field label="Note (BiManage team only, never shown to the customer)">
                 <TextArea rows={3} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
               </Field>
               {addNote.error ? <ErrorBox error={addNote.error} /> : null}

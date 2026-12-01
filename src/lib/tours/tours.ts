@@ -289,7 +289,7 @@ export const TOURS: Tour[] = [
     steps: [
       { title: "Welcome to BiSupplyNet", body: "Buy stock from verified suppliers. Your payment is held safely until the order arrives." },
       { target: { selector: '[data-app-main] [role="search"], [data-app-main] form' }, title: "Find the right supplier", body: "Filter by category, state and trust score, or search by name." },
-      { target: { heading: "Suppliers for your next restock" }, title: "Verified suppliers", body: "Every supplier here is checked by BiTechTeam. Open one to see their products and reviews." },
+      { target: { heading: "Suppliers for your next restock" }, title: "Verified suppliers", body: "Every supplier here is checked by the BiManage team. Open one to see their products and reviews." },
       { target: { text: "Browse products" }, title: "Browse products", body: "Compare wholesale prices across suppliers. Bigger orders can unlock cheaper bulk prices." },
       HELP,
     ],
@@ -365,7 +365,7 @@ export const TOURS: Tour[] = [
     name: "Start a Business",
     version: 1,
     steps: [
-      { title: "Start a Business", body: "Get practical help from the BiTechTeam team to register, set up and grow your business." },
+      { title: "Start a Business", body: "Get practical help from the BiManage team to register, set up and grow your business." },
       { target: { heading: "What can we help you with?" }, title: "Pick a service", body: "Business set-up help, CAC registration or a custom domain. Each one starts with a short request." },
       { target: { heading: "A clear process" }, title: "No surprises", body: "The team reviews your request first. Any fee comes in a quote you approve before work starts." },
       { target: { heading: "Your service requests" }, title: "Follow your requests", body: "Every request you send shows here with its latest status." },
@@ -379,8 +379,8 @@ export const TOURS: Tour[] = [
     version: 1,
     steps: [
       { target: { selector: '[data-app-main] section[aria-label="Request status"]' }, title: "Where your request is", body: "The current status and what happens next. You'll also get a notification and an email when it changes." },
-      { target: { selector: '[data-app-main] section[aria-label="Quote"]' }, title: "Your quote", body: "When BiTechTeam sends a quote, review it here, then pay securely with Paystack or decline it." },
-      { target: { selector: '[data-app-main] form[aria-label="Reply to BiTechTeam"]' }, title: "Reply and send files", body: "Answer questions or send documents. BiTechTeam replies here." },
+      { target: { selector: '[data-app-main] section[aria-label="Quote"]' }, title: "Your quote", body: "When the BiManage team sends a quote, review it here, then pay securely with Paystack or decline it." },
+      { target: { selector: '[data-app-main] form[aria-label="Reply to the BiManage team"]' }, title: "Reply and send files", body: "Answer questions or send documents. The BiManage team replies here." },
       { target: { heading: "Your request timeline" }, title: "Every update", body: "Each step of your request, newest first." },
       HELP,
     ],

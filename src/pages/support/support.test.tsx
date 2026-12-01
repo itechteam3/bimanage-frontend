@@ -335,7 +335,7 @@ describe("12.14 → 12.17 service request", () => {
       referenceFiles: [FILE],
     });
     expect(await screen.findByText("SRV-2026-0007")).toBeInTheDocument();
-    expect(screen.getByText("BiTechTeam will follow up with you within 48 hours.")).toBeInTheDocument();
+    expect(screen.getByText("The BiManage team will follow up with you within 48 hours.")).toBeInTheDocument();
     expect(screen.getByText("Received")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View support activity" })).toHaveAttribute("href", "/support");
   });

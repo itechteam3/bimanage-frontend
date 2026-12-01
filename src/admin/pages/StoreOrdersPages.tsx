@@ -7,7 +7,7 @@ import { AdminPage, Records, Section, Facts, Pill, ReasonDialog, ErrorBox, Loadi
 import { adminApi } from "../lib/api";
 import { useAdminAction, useCan } from "../lib/hooks";
 
-// Store orders that need BiTechTeam (security fix P0-1): a customer reported a
+// Store orders that need the BiManage team (security fix P0-1): a customer reported a
 // problem (the store's earnings wait), or Paystack refused a refund. The ops
 // alert emails link here. Deciding moves money, so only Finance and
 // superadmins can (money.manage), like BiSupplyNet disputes.

@@ -9,7 +9,7 @@ import type { Overview } from "../lib/types";
 import { longDay, shortDay } from "./OverviewPage";
 
 // 16.07 Platform analytics: adoption, transaction volume and workload, per
-// Lagos day. Revenue is live money BiTechTeam earned; test money is apart.
+// Lagos day. Revenue is live money the BiManage team earned; test money is apart.
 
 const RANGES: Array<[string, string]> = [
   ["7d", "Last 7 days"],
@@ -29,7 +29,7 @@ export function toCsv(rows: Array<Array<string | number>>): string {
 
 function exportCsv(o: Overview) {
   const money = Boolean(o.revenue);
-  const head = ["Date (Lagos)", "Sign-ups", ...(money ? ["BiTechTeam revenue (NGN, live)", "Online store sales (NGN, live)", "BiSupplyNet sales (NGN, live)"] : [])];
+  const head = ["Date (Lagos)", "Sign-ups", ...(money ? ["BiManage revenue (NGN, live)", "Online store sales (NGN, live)", "BiSupplyNet sales (NGN, live)"] : [])];
   const rows = o.series.map((d) => [d.date, d.signups, ...(money ? [d.revenue ?? 0, d.storeSales ?? 0, d.bisupplynetSales ?? 0] : [])]);
   const csv = toCsv([head, ...rows]);
   saveBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), `bimanage-platform-${o.period.from}-to-${o.period.to}.csv`);
@@ -93,8 +93,8 @@ export function AnalyticsPage() {
           )}
           <Records title="Platform performance" columns={cols} rows={lines} rowKey={(l) => l.key} empty="No figures yet." side={<Guidance title="Metric integrity" rules={["Fees: 3% of paid online store sales, plus the BiSupplyNet commission.", "Plan revenue counts successful live payments only.", "Never publish test figures as real revenue or customer totals."]} />} />
           {o.revenue && (
-            <Section title="BiTechTeam revenue per day (live)">
-              <BarChart data={o.series.map((d): BarDatum => ({ key: d.date, label: shortDay(d.date), long: longDay(d.date), value: d.revenue ?? 0 }))} format={naira} title="BiTechTeam revenue per day" />
+            <Section title="BiManage revenue per day (live)">
+              <BarChart data={o.series.map((d): BarDatum => ({ key: d.date, label: shortDay(d.date), long: longDay(d.date), value: d.revenue ?? 0 }))} format={naira} title="BiManage revenue per day" />
             </Section>
           )}
           {o.volume && (
