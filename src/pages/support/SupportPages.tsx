@@ -879,7 +879,8 @@ export function HelpCentrePage() {
   const filtered = Boolean(q || category);
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle actions={<ButtonLink to="/support/tickets/new" size="md" variant="outlined">Contact support</ButtonLink>}>Help centre</PageTitle>
+      <PageTitle actions={<ButtonLink to="/support/tickets/new" size="md" variant="outlined">Contact support</ButtonLink>}>Guided help articles</PageTitle>
+      <p className="-mt-4 text-body-sm text-ink-muted">Follow step-by-step guidance and open a support request if you still need help.</p>
       <SupportTabs />
       <form
         role="search"

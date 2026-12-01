@@ -38,7 +38,7 @@ function ShowcasePanel() {
         when everything flows.
       </h2>
       <p className="mt-6 max-w-brand-copy text-body-lg text-ink-on-brand-muted">
-        From the first sale to the next milestone — stay in control, beautifully.
+        From the first sale to the next milestone, stay in control, beautifully.
       </p>
       <div className="mt-14 flex flex-col gap-6 text-ink-strong">
         <div className="w-showcase-sales max-w-full rounded-3xl bg-surface-card p-5 shadow-floating">
