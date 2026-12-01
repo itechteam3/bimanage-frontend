@@ -5,7 +5,8 @@ import type { PublicPlans } from "@/lib/landing/api";
 // questions), the /faq page and its FAQPage structured data.
 //
 // Accuracy rule: every answer describes how BiManage works today (checked
-// against the backend code, 2026-11-16). PRICES ARE NEVER WRITTEN HERE: use
+// against the backend code, 2026-11-16; selling channels, Start a Business,
+// FELI sources and support updates added 2026-12-01). PRICES ARE NEVER WRITTEN HERE: use
 // a placeholder and it is filled in from GET /public/plans at runtime:
 //   {price:<plan>:<monthly|yearly>}   e.g. {price:standard:monthly}
 //   {package:<id>}                    a startup package's one-time amount
@@ -44,7 +45,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
         featured: true,
         q: "What is BiManage?",
         a: [
-          "BiManage is an online platform for running a business in one place, made by BiTechTeam for Nigerian businesses. It covers sales and orders, inventory, invoices, customers, tasks and projects, your own online store, a wallet for store earnings, wholesale buying on BiSupplyNet and FELI, an AI assistant.",
+          "BiManage is an online platform for running a business in one place, made by BiTechTeam for Nigerian businesses. It covers sales and orders, inventory, invoices, customers, tasks and projects, your own online store for retail and wholesale buyers, a wallet for store earnings, buying from suppliers on BiSupplyNet, help from BiTechTeam to start a business, and FELI, an AI assistant.",
           "It runs in your web browser on phones, tablets and computers, so there is nothing to install.",
         ],
       },
@@ -136,7 +137,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
         featured: true,
         q: "Can I sell online and take payments?",
         a: [
-          "Yes. On a paid plan (or during a trial or package that includes the store) you can publish your own online store with your products, delivery fees and a checkout. Shoppers pay through Paystack's secure checkout and do not need an account: they check out with their email address and can track the order with its order number.",
+          "Yes. On a paid plan (or during a trial or package that includes the store) you can publish your own online store with your products, a flat delivery fee and a checkout. There is no separate tax line. Shoppers pay through Paystack's secure checkout and do not need an account: they check out with their email address and can track the order with its order number.",
           "Each paid order shows up in your store orders, and your share of the money goes to your BiManage wallet.",
         ],
         help: "/help/create-your-store",
@@ -155,6 +156,20 @@ export const FAQ_GROUPS: FaqGroup[] = [
         a: [
           "When BiManage's payments run in Paystack's test mode, no real money moves. Orders paid that way are marked as test payments, and their money is kept separately in your wallet.",
           "Test money can never be withdrawn, so a test order can't be mistaken for a real sale.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "selling-channels",
+    title: "Selling channels",
+    items: [
+      {
+        id: "retail-wholesale",
+        q: "Can I sell wholesale as well as retail?",
+        a: [
+          "Yes. You can sell retail, wholesale or both from one catalogue and one stock record, so a sale on either channel updates the same stock. Each product can have its own wholesale price, minimum quantity, case pack and volume prices.",
+          "Wholesale buyers order through your wholesale portal. Business buyers apply or you invite them, and prices stay hidden until you approve them. Approved buyers sign in with a code sent to their email and pay through Paystack.",
         ],
       },
     ],
@@ -190,7 +205,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
         id: "what-is-bisupplynet",
         q: "What is BiSupplyNet?",
         a: [
-          "BiSupplyNet is BiManage's wholesale marketplace. Businesses on Standard or Premium (or a trial or package that includes it) can find wholesalers, place orders and pay inside BiManage.",
+          "BiSupplyNet is BiManage's wholesale marketplace. Businesses on Standard or Premium (or a trial or package that includes it) can find verified suppliers, place orders and pay inside BiManage. Volume price tiers show how much you save as you buy more, and you can receive delivered stock straight into your inventory.",
           "Premium businesses can apply to sell on BiSupplyNet as wholesalers; BiTechTeam reviews each application.",
         ],
       },
@@ -221,10 +236,32 @@ export const FAQ_GROUPS: FaqGroup[] = [
         id: "what-is-feli",
         q: "What is FELI and what can it do?",
         a: [
-          "FELI is BiManage's AI assistant. It answers questions about using BiManage and about your business, using only the data your role lets you see. It can also suggest actions, such as drafting an invoice, creating a task or opening a support ticket, but nothing happens until you review and approve it.",
+          "FELI is BiManage's AI assistant. It answers questions about using BiManage and about your own sales, stock and orders, showing the source and dates behind each answer. It only uses the data you allow and your role lets you see. It can also suggest actions, such as drafting an invoice, creating a task or opening a support ticket, but nothing happens until you review and approve it.",
           "Freemium businesses get 20 FELI messages a day; paid plans have no daily limit. Like any AI, FELI can make mistakes, so check important answers and figures before you rely on them.",
         ],
         help: "/help/what-feli-can-do",
+      },
+    ],
+  },
+  {
+    slug: "start-a-business",
+    title: "Start a Business",
+    items: [
+      {
+        id: "start-a-business",
+        q: "Can BiTechTeam help me start my business?",
+        a: [
+          "Yes. From Start a Business in BiManage you can ask BiTechTeam for help with CAC registration, a custom domain or setting up your business. CAC registration is filed with the Corporate Affairs Commission by an authorised agent working with BiTechTeam.",
+          "Each request shows a clear status as it moves along. The price is quoted for each request, and you pay the quote through Paystack before the work goes ahead.",
+        ],
+      },
+      {
+        id: "custom-domain",
+        q: "Can I use my own domain name?",
+        a: [
+          "Using your own domain for your online store is part of Premium. If you don't have a domain yet, BiTechTeam can help you get one through Start a Business.",
+          "The domain is registered in your name or your business's name, so it stays yours, and BiManage reminds you before it is due for renewal.",
+        ],
       },
     ],
   },
@@ -269,8 +306,16 @@ export const FAQ_GROUPS: FaqGroup[] = [
         q: "How do I get help?",
         a: [
           "Send us a message from the contact page and we'll reply by email, usually within one working day. If you already have an account, you can also open a support ticket inside BiManage or ask FELI. Step-by-step guides for every part of BiManage are in the help centre.",
+          "Each ticket has a timeline of every update. When it's resolved you can confirm it's fixed or reopen it, and rate the help you got.",
         ],
         links: [{ label: "Contact us", to: "/contact" }, { label: "Help centre", to: "/help" }],
+      },
+      {
+        id: "quiet-hours",
+        q: "Can I pause notifications?",
+        a: [
+          "Yes. Set quiet hours in your notification settings for a daily pause. Payment and security alerts always come through.",
+        ],
       },
     ],
   },

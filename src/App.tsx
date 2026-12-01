@@ -311,7 +311,7 @@ export const routes = [
       // Public contact page: for everyone, signed in or out.
       { path: "/contact", element: <ContactPage />, handle: { meta: { title: "Contact us", description: "Questions about BiManage, a demo for your team or help with your account? Send us a message and we'll reply by email." } } },
       // Public FAQ and legal pages (shared PublicLayout), signed in or out.
-      { path: "/faq", element: <FaqPage />, handle: { meta: { title: "Frequently asked questions", description: "Answers about BiManage plans and billing, your online store, wallet payouts, BiSupplyNet escrow, FELI, security and your account." } } },
+      { path: "/faq", element: <FaqPage />, handle: { meta: { title: "Frequently asked questions", description: "Answers about BiManage plans and billing, your online store, retail and wholesale selling, wallet payouts, BiSupplyNet escrow, FELI, Start a Business, security and your account." } } },
       { path: "/terms", element: <TermsPage />, handle: { meta: { title: "Terms of Service", description: "The terms for using BiManage: accounts, plans and renewals, payments through Paystack, store commission, wallet payouts, BiSupplyNet escrow and FELI." } } },
       { path: "/privacy", element: <PrivacyPage />, handle: { meta: { title: "Privacy Policy", description: "How BiManage collects, uses, shares and protects personal data, how long it is kept, and your rights under the Nigeria Data Protection Act 2023." } } },
       // Public help centre: read-only, for everyone (signed in or out). The article page sets its own title and description.

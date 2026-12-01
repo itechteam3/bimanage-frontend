@@ -17,6 +17,8 @@ import {
   IconDevices,
   IconKey,
   IconLayoutKanban,
+  IconLifebuoy,
+  IconRocket,
   IconLock,
   IconReceipt,
   IconShieldCheck,
@@ -165,12 +167,12 @@ function PhoneFrame({ name, alt, eager, className }: { name: string; alt: string
 const FEATURES = [
   { key: "inventory", icon: IconBarcode, title: "Inventory and barcode", body: "Track stock across products, scan or type barcodes, get low-stock alerts and keep a full adjustment history.", path: "/inventory" },
   { key: "orders", icon: IconReceipt, title: "Sales, orders and invoices", body: "Record sales, follow payment and fulfilment, and send branded invoices as PDF or email.", path: "/orders", extra: "invoice" },
-  { key: "store", icon: IconBuildingStore, title: "Online store with checkout", body: "Your own storefront with guest checkout, live order updates and order tracking for your shoppers.", path: "/s/adunnifashion", phone: "checkout" },
+  { key: "store", icon: IconBuildingStore, title: "Online store with checkout", body: "Your own storefront with guest checkout, live order updates and order tracking. Sell retail, wholesale or both from one catalogue.", path: "/s/adunnifashion", phone: "checkout" },
   { key: "wallet", icon: IconWallet, title: "Wallet and payouts", body: "See earnings, money on hold and payouts to your bank account, with every transaction recorded.", path: "/wallet" },
   { key: "customers", icon: IconUsers, title: "Customers", body: "Customer records built automatically from orders, store sales and invoices, with history, notes and tags.", path: "/customers" },
   { key: "projects", icon: IconLayoutKanban, title: "Projects and team", body: "Plan work on boards, assign tasks with due dates, and invite your team with roles and permissions.", path: "/projects/p1" },
-  { key: "feli", icon: IconSparkles, title: "FELI, your AI assistant", body: "Ask about your business, get answers and suggested actions. Nothing changes until you approve it.", path: "/feli" },
-  { key: "bisupplynet", icon: IconTruckDelivery, title: "BiSupplyNet wholesale", body: "Find verified wholesalers and buy in bulk, with your payment held in escrow until delivery is confirmed.", path: "/bisupplynet/suppliers" },
+  { key: "feli", icon: IconSparkles, title: "FELI, your AI assistant", body: "Ask about your sales, stock and orders. Answers show their source and dates, FELI only uses the data you allow, and nothing changes until you approve it.", path: "/feli" },
+  { key: "bisupplynet", icon: IconTruckDelivery, title: "BiSupplyNet wholesale", body: "Buy in bulk from verified suppliers, see the saving on volume prices, and keep your payment held until delivery is confirmed.", path: "/bisupplynet/suppliers" },
   { key: "reports", icon: IconChartBar, title: "Reports", body: "Revenue, stock and invoice collections over any period, with spreadsheet exports.", path: "/reports" },
 ] as const;
 
@@ -181,9 +183,73 @@ const STEPS = [
 ];
 
 const WHY = [
-  { title: "All-in-one platform", body: "Sales, inventory, invoices, your online store, customers, projects and wholesale buying in one place. No more switching between apps and spreadsheets." },
+  { title: "All-in-one platform", body: "Sales, inventory, invoices, retail and wholesale selling, customers, projects and supplier buying in one place. No more switching between apps and spreadsheets." },
   { title: "Works on your phone", body: "Every screen works on phones, tablets and laptops, so you can check sales, update orders and reply to customers wherever you are." },
   { title: "For solo founders and teams", body: "Start on your own and invite your team when you're ready, with roles and permissions that control what each person can see and do." },
+];
+
+// "More ways to sell, buy and grow" (#grow). TRUE claims only; where each is checked:
+//   Selling channels and the wholesale portal: src/pages/store/StoreChannelPages.tsx,
+//     src/components/inventory/ChannelPricing.tsx (MOQ, case pack, volume prices);
+//     buyer apply/invite, hidden prices, emailed-code sign-in, Paystack checkout: PR #87
+//   BiSupplyNet price tiers and receiving into inventory: PR #91
+//   Start a Business (CAC by an authorised agent, domain ownership and renewal
+//     reminders, request statuses, quotes paid through Paystack): PR #90.
+//     Prices are quoted per request: NEVER write a price here.
+//   FELI sources, dates and data access: PR #88; approve-first actions: FELI phase
+//   Support feedback (confirm, reopen, rating) and quiet hours: PR #86
+type GrowCard = { key: string; icon: typeof IconReceipt; title: string; body: string; points: readonly string[]; cta: string; path: string };
+const GROW: readonly GrowCard[] = [
+  {
+    key: "channels", icon: IconBuildingStore, title: "Sell retail, wholesale or both",
+    body: "One catalogue and one stock record for every channel, so a sale anywhere updates the same stock.",
+    points: [
+      "A wholesale portal for approved business buyers: they apply or you invite them",
+      "Prices stay hidden until a buyer is approved, and buyers sign in with a code sent by email",
+      "Minimum quantities, case packs and volume prices, with checkout through Paystack",
+    ],
+    cta: "Set up your channels", path: "/store/channels",
+  },
+  {
+    key: "supply", icon: IconTruckDelivery, title: "Buy stock on BiSupplyNet",
+    body: "Order from verified suppliers without leaving BiManage.",
+    points: [
+      "Your payment is held until the delivery arrives",
+      "Volume price tiers show how much you save as you buy more",
+      "Receive delivered stock straight into your inventory",
+    ],
+    cta: "Find suppliers", path: "/bisupplynet/suppliers",
+  },
+  {
+    key: "launch", icon: IconRocket, title: "Start a Business",
+    body: "Get help from BiTechTeam with the paperwork and setup of a new business.",
+    points: [
+      "CAC registration, filed by an authorised agent",
+      "A custom domain that stays yours, with renewal reminders",
+      "Business setup help, clear request statuses, and a quote for each request that you pay through Paystack",
+    ],
+    cta: "See how it works", path: "/start-a-business",
+  },
+  {
+    key: "feli", icon: IconSparkles, title: "FELI answers from your data",
+    body: "Ask about your own sales, stock and orders and see where each answer comes from.",
+    points: [
+      "The source and dates are shown with every answer",
+      "FELI only uses the data you allow",
+      "Nothing changes until you approve it",
+    ],
+    cta: "Ask FELI", path: "/feli",
+  },
+  {
+    key: "support", icon: IconLifebuoy, title: "Support that keeps you posted",
+    body: "Follow every support ticket from start to finish.",
+    points: [
+      "A timeline of every update on your ticket",
+      "Confirm it's fixed or reopen it, and rate the help you got",
+      "Quiet hours pause notifications when you need a break",
+    ],
+    cta: "Open support", path: "/support",
+  },
 ];
 
 const TRUST = [
@@ -337,7 +403,7 @@ function Hero() {
               Smart business starts with BiManage
             </h1>
             <p className="lp-rise mt-4 text-body-lg text-ink-on-brand-muted" style={{ ["--lp-delay" as string]: "160ms" }}>
-              Sales, inventory, invoices, your online store, customers, payouts and wholesale buying, in one dashboard built for Nigerian businesses.
+              Sales, inventory, invoices, retail and wholesale selling, payouts and supplier buying, in one dashboard built for Nigerian businesses.
             </p>
             <div className="lp-rise mt-6 flex flex-wrap gap-3" style={{ ["--lp-delay" as string]: "260ms" }}>
               <AuthCtas />
@@ -503,6 +569,55 @@ function WhyBiManage() {
             </article>
           ))}
         </div>
+      </Container>
+    </section>
+  );
+}
+
+/** In-app links: straight there when signed in; otherwise sign up first and land on it after onboarding (pendingNext). */
+function AppLink({ path, children }: { path: string; children: React.ReactNode }) {
+  const signedIn = useAuth().status === "authenticated";
+  return (
+    <Link to={signedIn ? path : "/register"} onClick={signedIn ? undefined : () => pendingNext.set(path)} className="inline-flex min-h-11 items-center gap-1.5 text-action font-semibold text-ink-brand hover:underline">
+      {children} <IconArrowRight aria-hidden="true" className="size-4" />
+    </Link>
+  );
+}
+
+function GrowMore() {
+  return (
+    <section id="grow" aria-labelledby="lp-grow-h" className="scroll-mt-20 bg-surface-page py-16 lg:py-24">
+      <Container>
+        <div className="mx-auto max-w-[44rem] text-center" data-reveal>
+          <p className="text-caption font-semibold uppercase tracking-wide text-ink-brand">New in BiManage</p>
+          <h2 id="lp-grow-h" className="mt-2 text-title-lg text-ink-strong md:text-page-title">More ways to sell, buy and grow</h2>
+          <p className="mt-3 text-body-lg text-ink-muted">Wholesale selling, supplier buying, help starting your business, and a FELI that shows its sources.</p>
+        </div>
+        <ul className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {GROW.map((g, i) => {
+            const Icon = g.icon;
+            return (
+              <li key={g.key} data-reveal data-grow={g.key} style={{ ["--lp-delay" as string]: `${(i % 3) * 100}ms` }} className="lp-lift flex min-w-0 flex-col rounded-2xl border border-line-card bg-surface-card p-6 shadow-card">
+                {g.key === "feli" ? (
+                  <FeliAvatar size="md" decorative />
+                ) : (
+                  <span className="flex size-11 items-center justify-center rounded-md bg-surface-tint-blue text-ink-brand" aria-hidden="true"><Icon className="size-6" /></span>
+                )}
+                <h3 className="mt-4 text-card-heading text-ink-strong">{g.title}</h3>
+                <p className="mt-2 text-body-sm text-ink-muted">{g.body}</p>
+                <ul className="mt-4 flex flex-1 flex-col gap-2">
+                  {g.points.map((t) => (
+                    <li key={t} className="flex gap-2 text-body-sm text-ink-strong">
+                      <IconCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" stroke={2.5} />
+                      <span className="min-w-0">{t}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-4"><AppLink path={g.path}>{g.cta}</AppLink></p>
+              </li>
+            );
+          })}
+        </ul>
       </Container>
     </section>
   );
@@ -776,6 +891,7 @@ export default function LandingPage() {
       <DashboardPreview />
       <RealNumbers />
       <Features />
+      <GrowMore />
       <HowItWorks />
       <WhyBiManage />
       <SellOnBiSupplyNet />

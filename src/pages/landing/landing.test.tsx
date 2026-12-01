@@ -185,6 +185,31 @@ describe("landing page (/)", () => {
     expect(steps[0]).toHaveTextContent("Create your account and verify your email. It takes minutes.");
   });
 
+  it("More ways to sell, buy and grow: channels, BiSupplyNet, Start a Business, FELI and support, with no prices", async () => {
+    renderApp("/");
+    const section = await screen.findByRole("region", { name: "More ways to sell, buy and grow" });
+    const cards = within(section).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(cards).toEqual(["Sell retail, wholesale or both", "Buy stock on BiSupplyNet", "Start a Business", "FELI answers from your data", "Support that keeps you posted"]);
+    const text = section.textContent ?? "";
+    expect(text).toMatch(/one catalogue and one stock record/i);
+    expect(text).toMatch(/prices stay hidden until a buyer is approved/i);
+    expect(text).toMatch(/filed by an authorised agent/i);
+    expect(text).toMatch(/source and dates/i);
+    expect(text).toMatch(/quiet hours/i);
+    expect(text).not.toMatch(/₦|NGN|\d{1,3},\d{3}/); // Start a Business is quoted per request
+    expect(text).not.toMatch(/Buy 13|[–—]/);
+    // Signed out, the links sign up first (then land on the feature after onboarding).
+    for (const a of within(section).getAllByRole("link")) expect(a).toHaveAttribute("href", "/register");
+  });
+
+  it("signed in, the More ways links go straight to each feature", async () => {
+    tokenStore.set("tok");
+    renderApp("/");
+    const section = await screen.findByRole("region", { name: "More ways to sell, buy and grow" });
+    await waitFor(() => expect(within(section).getByRole("link", { name: /set up your channels/i })).toHaveAttribute("href", "/store/channels"));
+    expect(within(section).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/store/channels", "/bisupplynet/suppliers", "/start-a-business", "/feli", "/support"]);
+  });
+
   it("no em or en dashes anywhere in the landing page text", async () => {
     renderApp("/");
     await screen.findByRole("heading", { level: 1 });
