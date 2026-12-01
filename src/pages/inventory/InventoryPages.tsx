@@ -4,8 +4,8 @@ import { LoadMore } from "@/components/page/LoadMore";
 import { useNewItems } from "@/lib/realtime/useLiveList";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ScanButton } from "@/components/scanner/ScanButton";
-import { IconDownload, IconPlus, IconPrinter, IconSearch, IconScan, IconFileSpreadsheet, IconAlertTriangle } from "@tabler/icons-react";
-import { Button, ButtonLink, Field, TextInput, buttonClasses, ListSkeleton } from "@/components/ui";
+import { IconDownload, IconPlus, IconPrinter, IconSearch, IconScan, IconFileSpreadsheet, IconAlertTriangle, IconPackage } from "@tabler/icons-react";
+import { Button, ButtonLink, EmptyState, Field, TextInput, buttonClasses, ListSkeleton } from "@/components/ui";
 import { DetailRows, IntroCard, KpiCard, PageTitle, Panel } from "@/components/page/Blocks";
 import { AuthNote } from "@/components/layout/AuthLayout";
 import { StockBadge } from "@/components/inventory/StockBadge";
@@ -271,7 +271,18 @@ export function ProductsPage() {
                 </tbody>
               </table>
               <LoadMore shown={Math.min(shown, list.length)} total={list.length} onMore={() => setShown((n) => n + PAGE)} noun="products" />
-              {list.length === 0 && <p className="py-8 text-center text-body-lg text-ink-secondary">{q ? `No products match “${q}”.` : "No products yet."}</p>}
+              {list.length === 0 &&
+                (q ? (
+                  <p className="py-8 text-center text-body-lg text-ink-secondary">No products match “{q}”.</p>
+                ) : (
+                  <EmptyState
+                    icon={<IconPackage className="size-icon" />}
+                    title="No products yet"
+                    body="Add what you sell once. Orders, stock counts and your online store all use the same products."
+                    action={canEdit ? <ButtonLink to="/inventory/products/new" size="md">Add your first product</ButtonLink> : undefined}
+                    className="border-0 p-0 py-4"
+                  />
+                ))}
             </div>
           )}
         </Panel>

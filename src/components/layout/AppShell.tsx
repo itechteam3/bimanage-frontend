@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { NavLink, Link, useLocation } from "react-router-dom";
-import { IconBell, IconCamera, IconMail, IconLogout, IconMenu2, IconLock, IconChevronDown, IconRosetteDiscountCheckFilled, IconSettings, IconUserCircle, IconX } from "@tabler/icons-react";
+import { IconBell, IconCamera, IconMail, IconLogout, IconMenu2, IconLock, IconChevronDown, IconRosetteDiscountCheckFilled, IconSearch, IconSettings, IconUserCircle, IconX } from "@tabler/icons-react";
 import { cn } from "@/lib/cn";
 import { Logo } from "@/components/brand/Logo";
 import { Avatar as AvatarImage, IconButton } from "@/components/ui";
-import { SIDEBAR_NAV, MOBILE_TABS, type NavItem } from "@/config/navigation";
+import { NAV_AREAS, MOBILE_TABS, areaFor, type NavAreaKey, type NavItem } from "@/config/navigation";
 import { BackBar, HeaderBackButton } from "./BackNav";
 import { HelpMenu } from "@/components/tour/HelpMenu";
+import { CommandPalette, openCommandPalette, shortcutLabel } from "./CommandPalette";
+import { WhatsNew } from "./WhatsNew";
 import { MOTION, usePresence } from "@/lib/motion";
 
 export interface ShellUser {
@@ -40,7 +42,7 @@ const Avatar = ({ user, onBrand }: { user?: ShellUser; onBrand?: boolean }) => (
  * to whichever link is current, rather than each link painting its own.
  * Placed before paint; the slide only starts after the first placement.
  */
-function useActiveIndicator(list: RefObject<HTMLUListElement | null>, marker: RefObject<HTMLSpanElement | null>) {
+function useActiveIndicator(list: RefObject<HTMLUListElement | null>, marker: RefObject<HTMLSpanElement | null>, collapsed: unknown) {
   const { pathname } = useLocation();
   useLayoutEffect(() => {
     const ul = list.current;
@@ -48,7 +50,8 @@ function useActiveIndicator(list: RefObject<HTMLUListElement | null>, marker: Re
     if (!ul || !el) return;
     const place = () => {
       // The most specific current link wins (e.g. /store/orders over /store).
-      const links = Array.from(ul.querySelectorAll<HTMLAnchorElement>('a[aria-current="page"]'));
+      // Links in a folded group don't count.
+      const links = Array.from(ul.querySelectorAll<HTMLAnchorElement>('a[aria-current="page"]')).filter((a) => !a.closest("[hidden]"));
       const active = links.sort((a, b) => (b.getAttribute("href")?.length ?? 0) - (a.getAttribute("href")?.length ?? 0))[0];
       if (!active) {
         el.removeAttribute("data-placed");
@@ -68,39 +71,105 @@ function useActiveIndicator(list: RefObject<HTMLUListElement | null>, marker: Re
       window.clearTimeout(t);
       ro?.disconnect();
     };
-  }, [pathname, list, marker]);
+  }, [pathname, list, marker, collapsed]);
 }
 
-function NavList({ navState, onNavigate }: { navState?: AppShellProps["navState"]; onNavigate?: () => void }) {
+const COLLAPSED_KEY = "bimanage.nav.collapsed";
+function readCollapsed(): NavAreaKey[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((k): k is NavAreaKey => NAV_AREAS.some((a) => a.key === k)) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Which area groups are folded away (remembered on this device). */
+function useCollapsedAreas() {
+  const [collapsed, setCollapsed] = useState<NavAreaKey[]>(readCollapsed);
+  const toggle = (key: NavAreaKey) =>
+    setCollapsed((prev) => {
+      const next = prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key];
+      try {
+        localStorage.setItem(COLLAPSED_KEY, JSON.stringify(next));
+      } catch {
+        /* private mode: just not remembered */
+      }
+      return next;
+    });
+  return { collapsed, toggle };
+}
+
+function NavLinkRow({ item, state, onNavigate }: { item: NavItem; state: "visible" | "locked"; onNavigate?: () => void }) {
+  const Icon = item.icon;
+  return (
+    <li>
+      <NavLink
+        to={item.to}
+        onClick={onNavigate}
+        className={({ isActive }) =>
+          cn(
+            // The active background is the sliding indicator above.
+            "motion-icon-host relative flex h-control-sm items-center gap-2 rounded-md px-2 py-1 text-nav transition-colors",
+            isActive ? "rounded-lg text-ink-brand" : "text-ink-on-brand hover:bg-line-on-brand"
+          )
+        }
+      >
+        <span className="motion-icon flex size-nav-icon-slot items-center justify-center">
+          <Icon aria-hidden="true" className="size-icon" stroke={1.75} />
+        </span>
+        <span className="flex-1 truncate">{item.label}</span>
+        {state === "locked" && <IconLock aria-label="Upgrade to unlock" className="size-4 opacity-70" />}
+      </NavLink>
+    </li>
+  );
+}
+
+// The sidebar, grouped by the six areas. Each heading folds its group away
+// (remembered); opening a page inside a folded group unfolds it.
+function NavList({ navState, onNavigate, idPrefix }: { navState?: AppShellProps["navState"]; onNavigate?: () => void; idPrefix: string }) {
   const list = useRef<HTMLUListElement>(null);
   const marker = useRef<HTMLSpanElement>(null);
-  useActiveIndicator(list, marker);
+  const { pathname } = useLocation();
+  const current = areaFor(pathname);
+  const { collapsed, toggle } = useCollapsedAreas();
+  // Opening a page in a folded group unfolds it.
+  useEffect(() => {
+    if (current && collapsed.includes(current)) toggle(current);
+  }, [current]);
+  useActiveIndicator(list, marker, collapsed);
   return (
-    <ul ref={list} className="relative flex flex-col gap-1">
+    <ul ref={list} className="relative flex flex-col gap-3">
       <span ref={marker} aria-hidden="true" data-nav-indicator="" className="motion-nav-indicator pointer-events-none absolute inset-x-0 top-0 rounded-lg bg-surface-nav-active" />
-      {SIDEBAR_NAV.map((item) => {
-        const state = navState?.(item) ?? "visible";
-        if (state === "hidden") return null;
-        const Icon = item.icon;
+      {NAV_AREAS.map((area) => {
+        const items = area.items
+          .filter((i) => !i.moreOnly)
+          .map((item) => ({ item, state: navState?.(item) ?? "visible" }))
+          .filter((x): x is { item: NavItem; state: "visible" | "locked" } => x.state !== "hidden");
+        if (!items.length) return null;
+        const open = !collapsed.includes(area.key);
+        const groupId = `${idPrefix}-area-${area.key}`;
         return (
-          <li key={item.to}>
-            <NavLink
-              to={item.to}
-              onClick={onNavigate}
-              className={({ isActive }) =>
-                cn(
-                  // The active background is the sliding indicator above.
-                  "motion-icon-host relative flex h-control-sm items-center gap-2 rounded-md px-2 py-1 text-nav transition-colors",
-                  isActive ? "rounded-lg text-ink-brand" : "text-ink-on-brand hover:bg-line-on-brand"
-                )
-              }
+          <li key={area.key} data-nav-area={area.key}>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={groupId}
+              title={area.hint}
+              onClick={() => toggle(area.key)}
+              className="flex h-7 w-full items-center gap-1 rounded-md px-2 text-left text-caption font-semibold uppercase tracking-wide text-ink-on-brand-soft hover:text-ink-on-brand"
             >
-              <span className="motion-icon flex size-nav-icon-slot items-center justify-center">
-                <Icon aria-hidden="true" className="size-icon" stroke={1.75} />
+              <span className="flex-1">
+                {area.label}
+                <span className="sr-only">: {area.hint}</span>
               </span>
-              <span className="flex-1 truncate">{item.label}</span>
-              {state === "locked" && <IconLock aria-label="Upgrade to unlock" className="size-4 opacity-70" />}
-            </NavLink>
+              <IconChevronDown aria-hidden="true" className={cn("size-4 transition-transform", !open && "-rotate-90")} />
+            </button>
+            <ul id={groupId} aria-label={area.label} hidden={!open} className="mt-1 flex flex-col gap-1">
+              {items.map(({ item, state }) => (
+                <NavLinkRow key={item.to} item={item} state={state} onNavigate={onNavigate} />
+              ))}
+            </ul>
           </li>
         );
       })}
@@ -141,7 +210,7 @@ function Sidebar({ user, navState, onLogout }: Pick<AppShellProps, "user" | "nav
       {/* Figma: logo 178 wide (box 178×71). The first nav row stays at y=118 (Figma 138) so
           the 15 rows still fit a 900px-tall laptop screen without scrolling the nav more. */}
       <nav aria-label="Main" className="mt-9.5 flex-1 overflow-y-auto">
-        <NavList navState={navState} />
+        <NavList navState={navState} idPrefix="sidebar" />
       </nav>
       <SidebarFooter user={user} onLogout={onLogout} />
     </aside>
@@ -219,6 +288,21 @@ function DesktopHeader({ section, user, unread, onLogout, onChangePhoto }: Pick<
         <span>{section}</span>
       </p>
       <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={openCommandPalette}
+          aria-label={`Search BiManage (${shortcutLabel()})`}
+          aria-keyshortcuts="Control+K Meta+K"
+          data-tour="search"
+          className="flex h-header-action items-center gap-2 rounded-full bg-surface-pale pl-4 pr-2 text-body-sm text-ink-muted hover:bg-surface-tonal"
+        >
+          <IconSearch aria-hidden="true" className="size-icon-sm" />
+          <span className="pr-6">Search</span>
+          <kbd aria-hidden="true" className="rounded-md border border-line-subtle bg-surface-card px-1.5 py-0.5 font-sans text-caption text-ink-muted">
+            {shortcutLabel()}
+          </kbd>
+        </button>
+        <WhatsNew />
         <HelpMenu />
         <Link to="/notifications" className="relative flex size-header-action items-center justify-center rounded-full bg-surface-pale text-ink-strong hover:bg-surface-tonal" aria-label={n ? `Notifications, ${n} unread` : "Notifications"}>
           <IconBell aria-hidden="true" className="size-icon" />
@@ -251,7 +335,9 @@ function MobileHeader({ user, navState, onLogout }: Pick<AppShellProps, "user" |
             <Logo tone="on-brand" compact />
           </Link>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
+          <IconButton tone="on-brand" size="sm" label="Search BiManage" data-tour="search" aria-keyshortcuts="Control+K Meta+K" icon={<IconSearch aria-hidden="true" className="size-6" />} onClick={openCommandPalette} />
+          <WhatsNew onBrand />
           <HelpMenu onBrand />
           <IconButton tone="on-brand" size="sm" label="Open menu" aria-expanded={open} icon={<IconMenu2 aria-hidden="true" className="size-6" />} onClick={() => setOpen(true)} />
         </div>
@@ -265,7 +351,7 @@ function MobileHeader({ user, navState, onLogout }: Pick<AppShellProps, "user" |
               <IconButton tone="on-brand" size="sm" label="Close menu" icon={<IconX aria-hidden="true" className="size-6" />} onClick={() => setOpen(false)} />
             </div>
             <nav aria-label="Main" className="mt-8 flex-1">
-              <NavList navState={navState} onNavigate={() => setOpen(false)} />
+              <NavList navState={navState} idPrefix="drawer" onNavigate={() => setOpen(false)} />
             </nav>
             <SidebarFooter user={user} onLogout={onLogout} />
           </aside>
@@ -318,6 +404,7 @@ export function AppShell({ section, user, navState, onLogout, onChangePhoto, unr
         </main>
       </div>
       <MobileTabs />
+      <CommandPalette />
     </div>
   );
 }

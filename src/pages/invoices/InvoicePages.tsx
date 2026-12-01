@@ -4,8 +4,8 @@ import { LoadMore } from "@/components/page/LoadMore";
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { IconDownload, IconMail, IconPlus, IconTrash } from "@tabler/icons-react";
-import { Button, ButtonLink, Dialog, Field, Status, TextArea, TextInput, ListSkeleton } from "@/components/ui";
+import { IconDownload, IconFileInvoice, IconMail, IconPlus, IconTrash } from "@tabler/icons-react";
+import { Button, ButtonLink, Dialog, EmptyState, Field, Status, TextArea, TextInput, ListSkeleton } from "@/components/ui";
 import { InfoStrip, IntroCard, PageTitle, Panel } from "@/components/page/Blocks";
 import { ErrorNote } from "@/components/feedback/ErrorNote";
 import { useBusinessProfile } from "@/lib/workspace/api";
@@ -96,7 +96,17 @@ export function InvoicesPage() {
           ) : invoices.error ? (
             <ErrorNote error={invoices.error} fallback="We couldn't load your invoices. Please try again." onRetry={() => void invoices.refetch()} />
           ) : !list.length ? (
-            <p className="py-8 text-center text-body-lg text-ink-secondary">{tab === "all" ? "No invoices yet." : "No invoices with this status."}</p>
+            tab === "all" ? (
+              <EmptyState
+                icon={<IconFileInvoice className="size-icon" />}
+                title="No invoices yet"
+                body="Bill a customer in a minute, email it or download a PDF, and follow it until it's paid."
+                action={<ButtonLink to="/invoices/new" size="md">Create your first invoice</ButtonLink>}
+                className="border-0 p-0 py-4"
+              />
+            ) : (
+              <p className="py-8 text-center text-body-lg text-ink-secondary">No invoices with this status.</p>
+            )
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[36rem] text-left text-body-sm">

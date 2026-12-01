@@ -5,6 +5,7 @@ import { IconArrowRight, IconCalendar, IconChartBar, IconListCheck, IconRefresh 
 import { Button, ButtonLink, CountUp, DashboardSkeleton } from "@/components/ui";
 import { FlowTile, FlowTiles, type TileTone } from "@/components/page/FlowLayout";
 import { useSetupSteps } from "@/lib/workspace/api";
+import { buildChecklist, useChecklistHidden } from "@/lib/onboarding/checklist";
 import { useSellingChannels } from "@/lib/workspace/channels";
 import { RANGES, bucketSeries, useChannelDashboard, type DashChannel, type RangeId } from "@/lib/workspace/channelDashboard";
 import { count, naira, nairaCompact } from "@/lib/format";
@@ -29,25 +30,66 @@ const TABS: Array<{ id: DashChannel; label: string }> = [
   { id: "wholesale", label: "Wholesale" },
 ];
 
+// The getting-started checklist on the dashboard, grouped by the six areas.
+// Hideable on this device; the full list stays under Start > Getting started.
 function SetupBanner() {
   const steps = useSetupSteps();
-  if (!steps.data || steps.data.isComplete) return null;
+  const [hidden, setHidden] = useChecklistHidden();
+  if (!steps.data || hidden) return null;
+  const list = buildChecklist(steps.data);
+  if (steps.data.isComplete && list.done) return null;
+  // A server that sends counts without the steps: use its counts.
+  const doneN = list.total ? list.completed : steps.data.completedCount;
+  const totalN = list.total || steps.data.totalSteps;
+  const pct = list.total ? list.percentage : steps.data.percentage;
   return (
-    <Link to="/onboarding/checklist" className="flex items-center gap-4 rounded-xl border border-line-card bg-surface-card px-5 py-4 shadow-card hover:bg-surface-pale">
-      <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-tint-blue text-ink-brand">
-        <IconListCheck className="size-icon" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-body-lg font-semibold text-ink-strong">Finish setting up your business</p>
-        <p className="text-body-sm text-ink-muted">
-          {steps.data.completedCount} of {steps.data.totalSteps} steps done
-        </p>
+    <section aria-labelledby="getting-started-title" data-checklist-card="" className="flex flex-col gap-4 rounded-xl border border-line-card bg-surface-card px-5 py-4 shadow-card">
+      <div className="flex items-center gap-4">
+        <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-tint-blue text-ink-brand">
+          <IconListCheck className="size-icon" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id="getting-started-title" className="text-body-lg font-semibold text-ink-strong">
+            {steps.data.isComplete ? "Keep growing your business" : "Finish setting up your business"}
+          </h2>
+          <p className="text-body-sm text-ink-muted">
+            {doneN} of {totalN} steps done
+          </p>
+        </div>
+        <div className="hidden h-2 w-40 overflow-hidden rounded-full bg-surface-disabled md:block" aria-hidden="true">
+          <div className="motion-bar-x h-full rounded-full bg-success" style={{ width: `${pct}%` }} />
+        </div>
+        <button type="button" onClick={() => setHidden(true)} className="shrink-0 rounded-md px-2 py-1 text-body-sm font-semibold text-ink-muted hover:bg-surface-pale hover:text-ink-strong">
+          Hide<span className="sr-only"> the getting started checklist</span>
+        </button>
       </div>
-      <div className="hidden h-2 w-40 overflow-hidden rounded-full bg-surface-disabled md:block" aria-hidden="true">
-        <div className="motion-bar-x h-full rounded-full bg-success" style={{ width: `${steps.data.percentage}%` }} />
-      </div>
-      <IconArrowRight aria-hidden="true" className="size-5 text-ink-brand" />
-    </Link>
+      {list.areas.length > 1 && (
+        <ul aria-label="Progress by area" className="flex flex-wrap gap-2">
+          {list.areas
+            .filter((a) => a.total > 0)
+            .map((a) => (
+              <li key={a.key} className={cn("rounded-full px-3 py-1 text-caption font-semibold", a.completed === a.total ? "bg-kpi-revenue-bg text-success" : "bg-surface-pale text-ink-secondary")}>
+                {a.label} {a.completed}/{a.total}
+              </li>
+            ))}
+        </ul>
+      )}
+      {list.next.length > 0 && (
+        <ul aria-label="Next steps" className="flex flex-col gap-1.5">
+          {list.next.map((s) => (
+            <li key={s.key}>
+              <Link to={s.link} className="flex items-center gap-3 rounded-lg bg-surface-pale px-3 py-2.5 text-body font-medium text-ink-strong hover:bg-surface-tonal">
+                <span className="min-w-0 flex-1 truncate">{s.label}</span>
+                <IconArrowRight aria-hidden="true" className="size-4 shrink-0 text-ink-brand" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link to="/onboarding/checklist" className="self-start text-body-sm font-semibold text-ink-brand hover:underline">
+        See all steps
+      </Link>
+    </section>
   );
 }
 

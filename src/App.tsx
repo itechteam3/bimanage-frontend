@@ -350,7 +350,7 @@ export const routes = [
           { path: "/onboarding/channels/explained", element: <ChannelsExplainedPage />, handle: { section: "Onboarding", back: back("/onboarding/channels", SCREENS.onboarding) } },
           { path: "/onboarding/channels/both", element: <BothChannelsPage />, handle: { section: "Onboarding", back: back("/onboarding/channels", SCREENS.onboarding) } },
           { path: "/onboarding/business", element: <BusinessIdentityPage />, handle: { section: "Onboarding", back: back("/onboarding", SCREENS.onboarding) } },
-          { path: "/onboarding/checklist", element: <ChecklistPage />, handle: { section: "Dashboard", back: back("/dashboard", SCREENS.dashboard) } },
+          { path: "/onboarding/checklist", element: <ChecklistPage />, handle: { section: "Getting started", back: back("/dashboard", SCREENS.dashboard) } },
           // Inventory and barcode (Figma 09.04–09.11), gated by plan
           {
             element: (
