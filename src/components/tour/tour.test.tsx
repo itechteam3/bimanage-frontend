@@ -9,7 +9,7 @@ import { TOURS, place, resolveTarget, shouldAutoStart, tourFor } from "@/lib/tou
 describe("tour definitions", () => {
   it("cover the main pages, with short steps and saveable ids", () => {
     const ids = TOURS.map((t) => t.id);
-    for (const id of ["dashboard", "inventory", "orders", "sales", "invoices", "customers", "store", "wallet", "projects", "team", "feli", "bisupplynet", "reports", "settings"]) expect(ids).toContain(id);
+    for (const id of ["dashboard", "inventory", "orders", "sales", "invoices", "customers", "store", "wallet", "projects", "team", "feli", "bisupplynet", "reports", "settings", "bisupplynet-supplier-workspace", "bisupplynet-supplier-apply", "bisupplynet-orders", "more", "getting-started"]) expect(ids).toContain(id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const t of TOURS) {
       expect(t.id).toMatch(/^[a-z0-9][a-z0-9-]{0,39}$/); // what the server accepts
