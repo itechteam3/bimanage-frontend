@@ -16,8 +16,8 @@ import { AuthenticatorGuide } from "../components/AuthenticatorGuide";
 // 10 recovery codes, shown once. A lost authenticator: a recovery code, or a
 // superadmin resets two-step sign-in (or the server command if there's none).
 
+// The session itself comes back as an httpOnly cookie, never in the body.
 interface SignedIn {
-  token: string;
   admin: AdminMe;
   recoveryCodes?: string[];
   recoveryCodesLeft?: number;
@@ -27,8 +27,8 @@ function useFinishSignIn() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
-  return (res: SignedIn, then?: string) => {
-    adminSession.set(res.token);
+  return (_res: SignedIn, then?: string) => {
+    adminSession.set(); // the API set the httpOnly session cookie
     adminStep.clear();
     qc.removeQueries({ queryKey: ["admin"] });
     qc.invalidateQueries({ queryKey: adminKeys.me });

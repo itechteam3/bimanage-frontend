@@ -4,7 +4,7 @@ import { IconDownload } from "@tabler/icons-react";
 import { Button } from "@/components/ui";
 import { buildDownloadUrl, saveBlob, ApiError } from "@/lib/api/client";
 import { AdminPage, Toolbar, SearchBox, FilterSelect, Records, Pager, ErrorBox, dateTime, useDebounced, type Column } from "../components/AdminKit";
-import { adminApi } from "../lib/api";
+import { ADMIN_FETCH, adminApi } from "../lib/api";
 import { adminSession } from "../lib/session";
 
 // International sourcing sign-ups (coming soon page): importers and
@@ -53,7 +53,8 @@ export function SourcingInterestPage() {
     setExporting(true);
     setExportError(null);
     try {
-      const res = await fetch(buildDownloadUrl("/admin/sourcing-interest", { format: "csv", ...(role ? { role } : {}), ...(q ? { q } : {}) }), { headers: { Authorization: `Bearer ${adminSession.get() ?? ""}` } });
+      const res = await fetch(buildDownloadUrl("/admin/sourcing-interest", { format: "csv", ...(role ? { role } : {}), ...(q ? { q } : {}) }), { ...ADMIN_FETCH });
+      if (res.status === 401) adminSession.clear("ended");
       if (!res.ok) throw new ApiError("We couldn't export the list. Please try again.", res.status);
       saveBlob(await res.blob(), `international-sourcing-interest-${new Date().toISOString().slice(0, 10)}.csv`);
     } catch (err) {

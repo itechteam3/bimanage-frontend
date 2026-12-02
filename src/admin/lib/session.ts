@@ -1,9 +1,18 @@
 // The admin session (Phase 16, decision A1): separate from the business
-// sign-in. Its own key, so signing in or out of /admin never touches the
-// business session, and a business token never works here (the backend uses a
-// separate secret and audience too). Every storage access is guarded.
+// sign-in. The session itself is an httpOnly cookie set by the API (security
+// review M4, December 2026), so no script on the page can read it. All that's
+// kept here is a "signed in" marker (not a secret) so the pages know whether
+// to show /admin or the sign-in screen; the API's 401 ends it. Every storage
+// access is guarded.
 
-const KEY = "bimanage.admin.session";
+const KEY = "bimanage.admin.signedIn";
+const MARKER = "signed-in";
+// The old stored token (before the cookie): removed, never read.
+try {
+  window.localStorage.removeItem("bimanage.admin.session");
+} catch {
+  /* nothing stored */
+}
 let memory: string | null = null;
 type Listener = (reason: "signed-out" | "ended") => void;
 const listeners = new Set<Listener>();
@@ -13,6 +22,7 @@ const changed = () => changeListeners.forEach((l) => l());
 
 export const adminSession = {
   key: KEY,
+  /** "signed-in" while the admin is signed in, else null. Never the token. */
   get(): string | null {
     try {
       return window.localStorage.getItem(KEY) ?? memory;
@@ -20,10 +30,11 @@ export const adminSession = {
       return memory;
     }
   },
-  set(token: string) {
-    memory = token;
+  /** Mark the admin as signed in (the API has set the session cookie). */
+  set() {
+    memory = MARKER;
     try {
-      window.localStorage.setItem(KEY, token);
+      window.localStorage.setItem(KEY, MARKER);
     } catch {
       /* memory only */
     }
@@ -45,7 +56,7 @@ export const adminSession = {
       listeners.delete(l);
     };
   },
-  /** Called whenever the token is set or cleared (here or in another tab). */
+  /** Called whenever the session starts or ends (here or in another tab). */
   subscribe(l: () => void): () => void {
     changeListeners.add(l);
     const onStorage = (e: StorageEvent) => {

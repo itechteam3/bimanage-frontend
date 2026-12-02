@@ -79,7 +79,7 @@ describe("in the app", () => {
 describe("admin list", () => {
   it("shows sign-ups with counts and filters by side", async () => {
     const user = userEvent.setup();
-    adminSession.set("admin-token");
+    adminSession.set();
     fb.handlers["GET /admin/me"] = () => [200, { _id: "a1", name: "Ada", email: "ada@x.com", role: "support", roleLabel: "Support", isActive: true, twoFactorEnabled: true, lastLogin: null, can: ["stats.read", "support.manage"] }];
     fb.handlers["GET /admin/sourcing-interest"] = (_b, _h, url) => {
       const role = (url as URL).searchParams.get("role");
@@ -96,5 +96,9 @@ describe("admin list", () => {
     await user.selectOptions(screen.getByLabelText("Side"), "importer");
     await waitFor(() => expect(screen.queryAllByText("Lin Packaging Co.")).toHaveLength(0));
     expect(screen.getAllByText("Obi Wholesale").length).toBeGreaterThan(0);
+    // CSV export: the admin cookie (credentials + X-Admin-Request), never a token in JS.
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
+    await user.click(screen.getByRole("button", { name: /Export CSV/ }));
+    await waitFor(() => expect(fb.calls.some((c) => c.key === "GET /admin/sourcing-interest" && c.credentials === "include" && c.headers["X-Admin-Request"] === "1" && !c.headers.Authorization)).toBe(true));
   });
 });

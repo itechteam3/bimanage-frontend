@@ -40,6 +40,8 @@ export interface RequestOptions {
   /** Don't raise the global session-expired event on 401 (login, verify). */
   quiet401?: boolean;
   headers?: Record<string, string>;
+  /** "include" sends cookies cross-site (the admin session is an httpOnly cookie). */
+  credentials?: RequestCredentials;
 }
 
 const DEFAULT_TIMEOUT_MS = 30_000;
@@ -191,6 +193,7 @@ export async function api<T = unknown>(path: string, opts: RequestOptions = {}):
   const init: RequestInit = {
     method,
     headers,
+    ...(opts.credentials ? { credentials: opts.credentials } : {}),
     body: opts.body === undefined ? undefined : isFormData ? (opts.body as FormData) : JSON.stringify(opts.body),
   };
   const url = buildUrl(path, opts.query);

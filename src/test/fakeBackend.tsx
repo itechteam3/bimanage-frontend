@@ -15,7 +15,7 @@ export let testQueryClient: QueryClient | null = null;
 export type Handler = (body: Record<string, unknown>, headers: Record<string, string>, url: URL) => [number, unknown] | Promise<[number, unknown]>;
 export interface FakeBackend {
   handlers: Record<string, Handler>;
-  calls: Array<{ key: string; body: Record<string, unknown>; headers: Record<string, string> }>;
+  calls: Array<{ key: string; body: Record<string, unknown>; headers: Record<string, string>; credentials?: RequestCredentials }>;
 }
 
 export const ME = { _id: "u1", name: "Samuel Adebayo", email: "sam@x.com", isVerified: true, termsAcceptedAt: "2026-11-16T09:00:00.000Z", termsVersion: "2026-11-16" };
@@ -66,7 +66,7 @@ export function installFakeBackend(): FakeBackend {
       const key = `${init.method ?? "GET"} ${u.pathname.replace(/^\/api/, "")}`;
       const body = typeof init.body === "string" ? JSON.parse(init.body) : {};
       const headers = (init.headers ?? {}) as Record<string, string>;
-      fb.calls.push({ key, body, headers });
+      fb.calls.push({ key, body, headers, credentials: init.credentials });
       const h = fb.handlers[key];
       const [status, json] = h ? await h(body, headers, u) : [404, { message: `no handler for ${key}` }];
       return new Response(JSON.stringify(json), { status, headers: { "content-type": "application/json" } });
