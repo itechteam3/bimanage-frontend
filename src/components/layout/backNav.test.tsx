@@ -124,6 +124,8 @@ describe.each([
     const router = renderApp("/forgot-password");
     await user.click(await screen.findByTestId(width < 1024 ? "header-back-button" : "back-button"));
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+    // The sign-in page loads as its own chunk.
+    await screen.findByRole("button", { name: "Sign in" });
     expect(screen.queryByTestId("back-button")).toBeNull();
   });
 });

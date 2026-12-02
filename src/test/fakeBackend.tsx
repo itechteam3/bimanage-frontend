@@ -75,12 +75,13 @@ export function installFakeBackend(): FakeBackend {
   return fb;
 }
 
-export function renderApp(path: string, state?: unknown) {
+/** staleTime: the app's default is 60 s (App.tsx); tests default to 0. */
+export function renderApp(path: string, state?: unknown, { staleTime = 0 }: { staleTime?: number } = {}) {
   resetHistory();
   const [beforeHash, hash] = path.split("#");
   const [pathname, search] = beforeHash!.split("?");
   const router = createMemoryRouter(routes, { initialEntries: [{ pathname: pathname!, search: search ? `?${search}` : "", hash: hash ? `#${hash}` : "", state }] });
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime } } });
   testQueryClient = client;
   render(
     <QueryClientProvider client={client}>

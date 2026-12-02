@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useQueryClient } from "@tanstack/react-query";
 import { tokenStore } from "./tokenStore";
 import { authApi, type User, type Workspace } from "./api";
+import { loadBootstrap, pieceOf, seedBootstrap } from "./bootstrap";
 import { apiEvents } from "@/lib/api/events";
 import { ApiError } from "@/lib/api/client";
 
@@ -77,12 +78,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     apiEvents.emit("session-renewed", {});
   }, []);
 
-  const load = useCallback(async (token: string) => {
-    const [me, ws] = await Promise.all([authApi.me(token), authApi.workspace(token).catch(() => null)]);
+  // startPath: opening the app (or signing in) at this address. One request
+  // (GET /bootstrap) brings the user, workspace and the first page's data;
+  // anything it lacks (older server, a failed piece) loads the usual way.
+  const load = useCallback(async (token: string, startPath?: string) => {
+    const boot = startPath ? await loadBootstrap(token, startPath) : null;
+    const bootMe = pieceOf(boot?.me);
+    const [me, ws] = bootMe
+      ? [bootMe, pieceOf(boot?.workspace) ?? (await authApi.workspace(token).catch(() => null))]
+      : await Promise.all([authApi.me(token), authApi.workspace(token).catch(() => null)]);
     if (userId.current !== me._id) {
       if (userId.current !== null) queryClient.clear();
       userId.current = me._id;
     }
+    if (boot && bootMe) seedBootstrap(queryClient, boot);
     setUser(me);
     setWorkspace(ws);
     setStatus("authenticated");
@@ -95,7 +104,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (token: string) => {
       tokenStore.set(token);
       try {
-        return await load(token);
+        // Signing in usually opens the dashboard next.
+        return await load(token, "/dashboard");
       } catch (err) {
         // A closing account keeps its token: it's needed to restore the account.
         if (isClosingError(err)) enterClosing(null, purgeAtOf(err));
@@ -122,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const token = tokenStore.get();
     if (!token) return;
-    load(token).catch((err) => {
+    load(token, window.location.pathname).catch((err) => {
       traceAuth("restore failed", err);
       // A network failure keeps the token (the server may be waking). A 401/403
       // was already handled by the session-expired/suspended/closing signal
