@@ -1057,10 +1057,19 @@ function QuoteCard({ r, paymentsAvailable, owner }: { r: ServiceRequestView; pay
   const decline = useDeclineQuote(r._id);
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState("");
-  const startPay = () =>
+  const [goError, setGoError] = useState<unknown>(null);
+  const startPay = () => {
+    setGoError(null);
     pay.mutate(undefined, {
-      onSuccess: (res) => paystackRedirect.go(res.authorizationUrl),
+      onSuccess: (res) => {
+        try {
+          paystackRedirect.go(res.authorizationUrl);
+        } catch (err) {
+          setGoError(err);
+        }
+      },
     });
+  };
   const state = q.status === "paid" ? `Paid ${shortDate(q.paidAt)}` : q.status === "declined" ? `Declined ${shortDate(q.declinedAt)}` : q.status === "sent" ? "Awaiting payment" : "No longer valid";
   return (
     <Card title="Your quote" label="Quote">
@@ -1103,7 +1112,7 @@ function QuoteCard({ r, paymentsAvailable, owner }: { r: ServiceRequestView; pay
             {!paymentsAvailable && <p className="rounded-xl bg-surface-tint-warm px-4 py-3 text-body-sm text-ink-strong">Online payments are paused right now. Please try again later, or reply below and the BiManage team will help.</p>}
             {!owner && <p className="text-body-sm text-ink-muted">Only the business owner can pay or decline this quote.</p>}
             <p className="text-caption text-ink-muted">You'll pay securely with Paystack. Work starts once the payment is confirmed.</p>
-            <ErrorNote error={pay.error} fallback="We couldn't start the payment. Please try again." />
+            <ErrorNote error={pay.error ?? goError} fallback="We couldn't start the payment. Please try again." />
             <div className="flex flex-col gap-3 md:flex-row">
               <Button onClick={startPay} loading={pay.isPending} loadingText="Opening Paystack…" disabled={!paymentsAvailable || !owner}>
                 Pay {nairaExact(q.total)}

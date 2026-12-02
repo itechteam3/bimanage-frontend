@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "@/styles/index.css";
 import { App } from "./App";
 import { wakeServer } from "@/lib/api/client";
+import { installPaystackReturnGuard } from "@/lib/store/api";
 import { reloadForNewVersion } from "@/lib/reloadOnce";
 import { applyCachedDisplay } from "@/lib/account/preferences";
 import { startScrollActivity } from "@/lib/ui/scrollActivity";
@@ -23,6 +24,9 @@ void wakeServer();
 
 // Error tracking, only when VITE_SENTRY_DSN is set (loaded after start-up).
 void import("@/lib/monitoring/sentry").then((m) => m.initMonitoring());
+
+// Back from Paystack never shows a stuck "Opening Paystack…" button.
+installPaystackReturnGuard();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
