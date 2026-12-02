@@ -92,6 +92,9 @@ export function friendlyText(message: string | null | undefined, fallback = GENE
 
 /** "Try again in 9 minutes" from a 429 cooldown. */
 export function cooldownMessage(err: ApiError): string {
+  // A limit the server names (e.g. code "INVOICE_SEND_LIMIT") comes with its
+  // own plain sentence, which says more than "Too many attempts".
+  if (typeof err.data.code === "string" && err.data.code && looksFriendly(err.message.trim())) return err.message.trim();
   const s = err.retryAfterSeconds;
   if (!s) return "Too many attempts. Please wait a few minutes and try again.";
   const minutes = Math.ceil(s / 60);
