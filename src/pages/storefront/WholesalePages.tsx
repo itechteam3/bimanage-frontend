@@ -271,7 +271,7 @@ export function WholesaleHomePage() {
       <section className="flex flex-col gap-3 rounded-2xl bg-surface-tint-blue px-5 py-6 lg:px-7 lg:py-8">
         <Tag tone="violet">Wholesale portal</Tag>
         <h1 className="text-title-lg text-ink-strong lg:text-page-title">Stock your shelves with confidence</h1>
-        <p className="max-w-3xl text-body-lg text-ink-muted">{info.buyerMessage || "Approved buyers unlock bulk pricing and volume discounts."}</p>
+        <p className="max-w-3xl text-body-lg text-ink-muted">{canSeePrices ? "You're an approved buyer. Your bulk prices and volume discounts are shown below." : info.buyerMessage || "Approved buyers unlock bulk pricing and volume discounts."}</p>
         {info.minOrderValue ? <p className="text-body-sm font-semibold text-ink-brand">Orders start at {naira(info.minOrderValue)}, before delivery.</p> : null}
       </section>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">

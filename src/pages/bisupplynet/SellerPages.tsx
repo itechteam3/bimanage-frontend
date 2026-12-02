@@ -86,6 +86,15 @@ function useDebounced<T>(value: T, ms = 350): T {
   return v;
 }
 
+// In-app help article on how supplier verification works (backend content/help/bisupplynet.md).
+const VERIFICATION_GUIDE = "/support/help/supplier-verification-guide";
+
+const GuideLink = ({ variant }: { variant?: "outlined" }) => (
+  <ButtonLink to={VERIFICATION_GUIDE} size="md" variant={variant}>
+    Verification guide
+  </ButtonLink>
+);
+
 export function ApplyPage() {
   const profile = useMyWholesalerProfile();
   if (profile.isLoading) return <Loading label="Loading your seller profile…" />;
@@ -167,7 +176,7 @@ function ApplyFormView({ previous }: { previous: MyWholesalerProfile | null }) {
   return (
     <div className="flex flex-col gap-6">
       {guard.dialog}
-      <Heading title={previous?.infoRequest ? "Update your application" : previous ? "Apply again as a wholesaler" : "Apply as a wholesaler"} subtitle="Submit your business details for BiSupplyNet verification." />
+      <Heading title={previous?.infoRequest ? "Update your application" : previous ? "Apply again as a supplier" : "Apply as a supplier"} subtitle="Apply to sell through BiSupplyNet. Complete your business details for verification." action={<GuideLink />} />
       <Intro>Strong, complete profiles with a valid CAC number and a verification document may be approved automatically.</Intro>
       {previous?.infoRequest ? (
         <InfoRequestNote request={previous.infoRequest} />
@@ -178,7 +187,7 @@ function ApplyFormView({ previous }: { previous: MyWholesalerProfile | null }) {
       ) : null}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <form noValidate onSubmit={onSubmit} className="flex min-w-0 flex-col gap-5">
-          <Panel title="Business verification" subtitle="Accurate business details improve your trust assessment.">
+          <Panel title="Supplier verification" subtitle="Accurate business details help buyers assess your business.">
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-x-10 md:gap-y-6">
               <Field label="Registered business name" required error={e.businessName?.message}>
                 <TextInput maxLength={100} {...register("businessName")} />
@@ -263,7 +272,7 @@ function ApplyFormView({ previous }: { previous: MyWholesalerProfile | null }) {
           </Panel>
           <ErrorNote error={error} fallback="We couldn't send your application. Please try again." />
           <Button type="submit" className="md:self-end md:px-10" loading={apply.isPending} loadingText="Submitting…" disabled={uploading}>
-            Submit application
+            Submit supplier application
           </Button>
         </form>
         <div className="flex min-w-0 flex-col gap-5">
@@ -272,7 +281,7 @@ function ApplyFormView({ previous }: { previous: MyWholesalerProfile | null }) {
               ["Auto approval", "High scores with a valid CAC number and document"],
               ["Manual review", "Incomplete details or a low score"],
               ["Profile fields", "Business identity and contact"],
-              ["Application status", score?.autoApprove ? "Ready for automatic approval" : "Will be reviewed by BiTechTeam"],
+              ["Application status", score?.autoApprove ? "Ready for automatic approval" : "Will be reviewed by the BiManage team"],
             ]}
           />
           <ScoreBreakdown score={score?.profileScore} parts={score?.breakdown} reasons={score?.reviewReasons} />
@@ -320,11 +329,11 @@ function ScoreBreakdown({ score, parts, reasons, title = "Live profile score" }:
 
 const APP_STATUS = { pending: "In review", verified: "Approved", rejected: "Not approved" } as const;
 
-/** BiTechTeam asked for more information: what they need. */
+/** the BiManage team asked for more information: what they need. */
 function InfoRequestNote({ request }: { request: NonNullable<MyWholesalerProfile["infoRequest"]> }) {
   return (
     <section role="status" className="break-words rounded-xl bg-surface-tint-warm px-5 py-4 text-body-lg text-ink-strong">
-      <p className="font-semibold">BiTechTeam needs a little more information</p>
+      <p className="font-semibold">The BiManage team needs a little more information</p>
       {request.message && <p className="mt-1">{request.message}</p>}
       {request.items.length > 0 && (
         <ul className="mt-2 list-disc pl-5 text-body-sm">
@@ -363,14 +372,14 @@ export function ApplicationPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Heading title={title} subtitle={a.submittedAt ? `Your wholesaler profile was submitted on ${shortDate(a.submittedAt)}.` : "Your wholesaler profile has been submitted."} action={action} />
+      <Heading title={title} subtitle={a.submittedAt ? `Your supplier profile was submitted on ${shortDate(a.submittedAt)}.` : "Your supplier profile has been submitted."} action={<>{action}{a.status !== "verified" && <GuideLink variant="outlined" />}</>} />
       {a.status === "verified" && <SellTabs />}
       {a.infoRequest && <InfoRequestNote request={a.infoRequest} />}
       <Intro>{a.status === "pending" ? "You will be notified once verification is finished." : a.status === "verified" ? "Buyers can now find you and order your listings." : "Update your details and apply again whenever you're ready."}</Intro>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <section className="min-w-0 rounded-2xl border border-line-card bg-surface-card p-5 shadow-card lg:p-10">
           <h2 className="text-title-md text-ink-strong lg:text-page-title">{card}</h2>
-          <p className="mt-3 text-body-lg text-ink-muted">{a.status === "pending" ? "We are checking your business profile and supporting information." : a.status === "verified" ? "Add wholesale listings to start taking orders." : "BiTechTeam reviewed your details and couldn't approve them yet."}</p>
+          <p className="mt-3 text-body-lg text-ink-muted">{a.status === "pending" ? "We are checking your business profile and supporting information." : a.status === "verified" ? "Add wholesale listings to start taking orders." : "The BiManage team reviewed your details and couldn't approve them yet."}</p>
           <div className="mt-5">
             <SummaryRows
               rows={[
@@ -386,7 +395,7 @@ export function ApplicationPage() {
           <div className="mt-4 rounded-xl bg-surface-tint-blue px-4 py-4">
             <p className="text-caption font-semibold uppercase text-ink-brand">Verification rule</p>
             <p className="mt-2 text-body-lg text-ink-strong">High scores with a valid CAC number and a verification document can be approved automatically.</p>
-            <p className="mt-1 text-body-sm text-ink-muted">Incomplete or failed checks are verified by BiTechTeam.</p>
+            <p className="mt-1 text-body-sm text-ink-muted">Incomplete or failed checks are verified by the BiManage team.</p>
           </div>
         </section>
         <ScoreBreakdown title="Profile score" score={a.profileScore} parts={a.breakdown} />
@@ -922,11 +931,11 @@ export function EarningsPage() {
   return (
     <div className="flex flex-col gap-6">
       <Heading
-        title="Supplier orders and earnings"
-        subtitle="Monitor seller trust, protected funds and payouts."
+        title="Supplier workspace"
+        subtitle="Manage wholesale listings, incoming orders, stock updates and supplier earnings."
         action={
           <ButtonLink to="/bisupplynet/sell/orders" size="md">
-            View wholesale orders
+            Manage supplier orders
           </ButtonLink>
         }
       />
@@ -947,7 +956,7 @@ export function EarningsPage() {
         <KpiCard tone="invoices" label="Paid out" value={nairaCompact(book.released.allTime)} caption="Net earnings" badge={badge} />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <Panel title="Recent supplier payout activity" subtitle="Latest paid orders and where the money is.">
+        <Panel title="Recent supplier activity" subtitle="Latest paid orders and where the money is.">
           {book.recentPayouts.length === 0 ? (
             <p className="text-body-sm text-ink-muted">No paid orders yet. When a buyer pays, it shows here.</p>
           ) : (
@@ -968,7 +977,7 @@ export function EarningsPage() {
           )}
         </Panel>
         <FactsPanel
-          title="Next actions & insights"
+          title="Supplier actions"
           items={[
             ["BiManage fee", `${naira(book.commission30d)} in the last 30 days`],
             ["Refunded to buyers", `${naira(book.refunded30d)} in the last 30 days`],

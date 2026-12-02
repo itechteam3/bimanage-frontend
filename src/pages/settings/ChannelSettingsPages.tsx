@@ -206,7 +206,7 @@ export function ChannelActivatePage() {
                 {channel === "wholesale" ? "Turn on trade and bulk sales: wholesale pricing, MOQ and bulk tiers" : "Turn on direct-to-customer sales: retail pricing and storefront visibility"}
               </div>
             </div>
-            {error && <AuthNote tone="danger">{error}</AuthNote>}
+            {error && <AuthNote tone="danger">{error} Your previous channel settings are still active. No products, customers or sales records were changed.</AuthNote>}
           </FlowCard>
         }
         side={
@@ -327,7 +327,7 @@ export function ChannelDeactivatePage() {
                 </div>
               </div>
             ))}
-            {error && <AuthNote tone="danger">{error}</AuthNote>}
+            {error && <AuthNote tone="danger">{error} Your previous channel settings are still active. No products, customers or sales records were changed.</AuthNote>}
           </FlowCard>
         }
         side={

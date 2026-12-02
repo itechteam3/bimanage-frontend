@@ -189,7 +189,7 @@ export interface DomainState {
   verified: boolean;
   verifiedAt: string | null;
   status: "none" | "awaiting_dns" | "verified";
-  /** BiTechTeam adds the domain to the Vercel project (absent on older servers). */
+  /** the BiManage team adds the domain to the Vercel project (absent on older servers). */
   hosting?: "none" | "pending" | "added";
   hostingAddedAt?: string | null;
   ssl: string | null;
@@ -543,15 +543,30 @@ export const retryStorePayment = (slug: string, trackingNo: string, email: strin
 export const trackStoreOrder = (orderNumber: string, email: string) => api<PublicOrder>("/store-orders/track", { auth: false, query: { orderNumber, email } });
 
 /** The shopper confirms they received the order (releases the store's earnings). */
-export const confirmStoreDelivery = (orderNumber: string, email: string) =>
-  api<{ result: string; message: string; order: PublicOrder }>("/store-orders/track/confirm-delivery", { method: "POST", auth: false, body: { orderNumber, email } });
+export const confirmStoreDelivery = (orderNumber: string, email: string, key?: string | null) =>
+  api<{ result: string; message: string; order: PublicOrder }>("/store-orders/track/confirm-delivery", { method: "POST", auth: false, body: { orderNumber, email, ...(key ? { key } : {}) } });
 
 /** The shopper reports a problem (the store's payout waits; BiManage support is told). */
 export const reportStoreProblem = (input: { orderNumber: string; email: string; reason: ProblemReason; message: string }) =>
   api<{ result: string; message: string; order: PublicOrder }>("/store-orders/track/report-problem", { method: "POST", auth: false, body: input });
 
-/** Leave the app for Paystack (a separate object so tests can stub it). */
-export const browser = { go: (url: string) => window.location.assign(url) };
+/** True for Paystack's own https checkout pages (the only place payments send people). */
+export const isPaystackUrl = (url: string) => {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && /(^|\.)paystack\.(com|co)$/.test(u.hostname);
+  } catch {
+    return false;
+  }
+};
+
+/** Leave the app for Paystack (a separate object so tests can stub it). Only Paystack URLs are followed. */
+export const browser = {
+  go: (url: string) => {
+    if (isPaystackUrl(url)) window.location.assign(url);
+    else console.error("Payment link refused: not a Paystack checkout URL");
+  },
+};
 
 // ── Merchant: store orders (no Figma frame; built in the 08.xx style) ─────
 

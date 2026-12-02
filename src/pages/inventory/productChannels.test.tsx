@@ -56,7 +56,10 @@ describe("product form: channel selling settings", () => {
     const user = userEvent.setup();
     expect(await screen.findByLabelText(/retail price/i)).toHaveValue("12500");
     expect(screen.getByLabelText(/minimum bulk quantity/i)).toHaveValue("10");
-    expect(screen.getByText(/On hand 120 · Reserved 24 · Available 96/)).toBeInTheDocument();
+    const breakdown = screen.getByLabelText("Stock breakdown");
+    expect(within(breakdown).getByText("On hand").nextSibling).toHaveTextContent("120");
+    expect(within(breakdown).getByText("Reserved").nextSibling).toHaveTextContent("24");
+    expect(within(breakdown).getByText("Available").nextSibling).toHaveTextContent("96");
     expect(screen.getByText("Both draw from 96 available units.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add a price tier" }));
     await user.type(screen.getByLabelText("Tier 3: from (units)"), "200");
@@ -76,6 +79,16 @@ describe("product form: channel selling settings", () => {
     await screen.findByLabelText(/minimum bulk quantity/i);
     await user.click(screen.getByRole("button", { name: "Save inventory item" }));
     expect(await screen.findByText("Wholesale tier requires a price.")).toBeInTheDocument();
+  });
+
+  it("several problems on save are listed together above the form", async () => {
+    renderApp("/inventory/products/new");
+    const user = userEvent.setup();
+    await screen.findByLabelText(/product name/i);
+    await user.click(screen.getByRole("button", { name: "Save inventory item" }));
+    const box = (await screen.findByText("Please correct these fields")).closest<HTMLElement>("[role=alert]")!;
+    expect(within(box).getAllByRole("listitem").length).toBeGreaterThan(1);
+    expect(last("POST /inventory/products")).toBeUndefined();
   });
 
   it("wholesale not set up for the business: no wholesale fields, a link to activate it", async () => {

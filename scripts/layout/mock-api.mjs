@@ -343,7 +343,8 @@ function channelDashboard(channel = "all") {
   return {
     channel, range: { from: days[0], to: days[29] }, kpis, previous: k(Math.round(kpis.revenue * 0.92), kpis.orders), change: { revenue: populated ? 8.4 : null, orders: null },
     byChannel: { retail, wholesale }, series, recentOrders: orders,
-    wholesale: { bulkOrders: wholesale.orders, tradeBuyers: populated ? 12 : 0, quotesAwaitingApproval: null, overdueTradeInvoices: null },
+    retail: { awaitingFulfilment: populated ? 12 : 0 },
+    wholesale: { bulkOrders: wholesale.orders, tradeBuyers: populated ? 12 : 0, repeatBuyers: populated ? 4 : 0, quotesAwaitingApproval: null, overdueTradeInvoices: populated ? 2 : 0 },
     inventory: { totalProducts: populated ? 124 : 0, stockValue: populated ? 31000000 : 0, lowStock: populated ? 4 : 0, outOfStock: populated ? 1 : 0 },
     sellingChannels: { retail: { status: "active" }, wholesale: { status: "active" }, mode: "both", chosen: true }, generatedAt: "2026-11-28T10:00:00Z",
   };
@@ -366,7 +367,8 @@ http.createServer((req, res) => {
   if (path === "/__mode/normal") long = false;
   if (path.startsWith("/__mode/")) { res.writeHead(200, cors); return res.end(JSON.stringify({ long, populated })); }
   if (key === "GET /api/tours") { res.writeHead(tours ? 200 : 404, cors); return res.end(JSON.stringify(tours ? { tours: {} } : { message: "no fixture" })); }
-  const ws = wholesaleRoute(key, req.headers.authorization);
+  // The marketing overlay renames the shop slug; the portal fixture answers for either.
+  const ws = wholesaleRoute(overlayRename ? key.replace("/adunnifashion/", "/elijahapparel/") : key, req.headers.authorization);
   let body = key === "GET /api/dashboard" ? (qs.has("channel") ? channelDashboard(qs.get("channel")) : routes.__dashboard ?? dashboard()) : ws ?? feliRoute(key) ?? routes[key];
   if (body && overlayRename && key !== "GET /api/dashboard") body = overlayRename(body);
   // Writes succeed with an empty object so forms and dialogs can be opened and submitted.
@@ -409,3 +411,12 @@ const P3FILES = {
 };
 routes["GET /api/support/tickets/t1/attachments"] = P3FILES;
 routes["GET /api/messages/conversations/c1/attachments"] = { ...P3FILES, retention: "Messages and their files are kept for 6 months, then removed." };
+
+// International sourcing sign-ups (admin list).
+routes["GET /api/admin/sourcing-interest"] = {
+  entries: [
+    { _id: "si1", role: "manufacturer", name: "Mei Lin", business: "Lin Packaging and Printing Manufacturing Company Limited", country: "China", categories: ["packaging", "industrial", "home"], email: "export.sales.department@linpackaging-manufacturing.com", phone: "+86 21 5555 0101", source: "public", createdAt: "2026-12-01T10:00:00Z" },
+    { _id: "si2", role: "importer", name: "Adaeze Okonkwo-Bello", business: "Okonkwo Wholesale Distributors", country: "Nigeria", categories: ["fashion", "beauty"], email: "ada@okonkwowholesale.ng", phone: "", source: "app", createdAt: "2026-12-01T09:00:00Z" },
+  ],
+  total: 2, page: 1, totalPages: 1, counts: { importer: 1, manufacturer: 1, all: 2 },
+};

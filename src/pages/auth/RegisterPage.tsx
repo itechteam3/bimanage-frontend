@@ -21,7 +21,7 @@ const schema = z
     password: z
       .string()
       .min(MIN_PASSWORD, "Use at least 8 characters.")
-      .refine((pw) => characterTypes(pw) >= 2, "Mix character types — e.g. letters and numbers."),
+      .refine((pw) => characterTypes(pw) >= 2, "Mix character types, for example letters and numbers."),
     confirm: z.string().min(1, "Repeat your password."),
     terms: z.boolean().refine((v) => v, "Tick the box to agree to the Terms of Service and Privacy Policy."),
   })

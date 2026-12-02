@@ -191,8 +191,20 @@ export function DashboardPage() {
   const empty = d ? d.kpis.orders === 0 && d.inventory.totalProducts === 0 : false;
   const activeCount = ch ? [ch.retail, ch.wholesale].filter((c) => c.status === "active").length : 0;
   const low = d ? d.inventory.lowStock + d.inventory.outOfStock : 0;
+  // Newer servers only (backend #148); older ones leave these out.
+  const awaiting = d?.retail?.awaitingFulfilment ?? null;
+  const repeat = d?.wholesale.repeatBuyers ?? null;
+  const overdue = d?.wholesale.overdueTradeInvoices ?? null;
 
   const tiles: Array<{ tone: TileTone; label: string; value: ReactNode; caption: string }> = (() => {
+    // Figma 03.09 "Refresh failed": keep the layout, show what is still known (channels load separately).
+    if (failed)
+      return [
+        { tone: "teal", label: view === "all" ? "Total revenue" : view === "retail" ? "Retail revenue" : "Wholesale revenue", value: "—", caption: "Refresh to see current totals" },
+        { tone: "violet", label: "Orders", value: "—", caption: "Refresh to see current totals" },
+        { tone: "blue", label: "Active channels", value: ch ? `${activeCount} / 2` : "—", caption: "Selling channels are not affected" },
+        { tone: "gold", label: "Data status", value: "Offline", caption: "Your records have not been deleted" },
+      ];
     if (!d) return [];
     const k = d.kpis;
     const money = (n: number) => <CountUp value={n} format={nairaCompact} />;
@@ -200,7 +212,7 @@ export function DashboardPage() {
     if (view === "retail")
       return [
         { tone: "teal", label: "Retail revenue", value: money(k.revenue), caption: pctText(d.change?.revenue, period) },
-        { tone: "violet", label: "Retail orders", value: num(k.orders), caption: `${count(k.unitsSold)} units sold` },
+        { tone: "violet", label: "Retail orders", value: num(k.orders), caption: awaiting === null ? `${count(k.unitsSold)} units sold` : `${count(awaiting)} awaiting fulfilment` },
         { tone: "blue", label: "Avg. order value", value: money(k.averageOrder), caption: "Across completed retail orders" },
         { tone: "gold", label: "Low-stock alerts", value: num(low), caption: "Shared stock across channels" },
       ];
@@ -209,7 +221,7 @@ export function DashboardPage() {
         { tone: "teal", label: "Wholesale revenue", value: money(k.revenue), caption: pctText(d.change?.revenue, period) },
         { tone: "violet", label: "Bulk orders", value: num(d.wholesale.bulkOrders), caption: `${count(k.unitsSold)} units` },
         { tone: "blue", label: "Average bulk order", value: money(k.averageOrder), caption: "Across trade orders" },
-        { tone: "gold", label: "Active trade buyers", value: num(d.wholesale.tradeBuyers), caption: "Buyers this period" },
+        { tone: "gold", label: "Active trade buyers", value: num(d.wholesale.tradeBuyers), caption: repeat === null ? "Buyers this period" : `${count(repeat)} repeat buyer${repeat === 1 ? "" : "s"} this period` },
       ];
     return [
       { tone: "teal", label: "Total revenue", value: money(k.revenue), caption: `Retail ${nairaCompact(d.byChannel.retail.revenue)} · Wholesale ${nairaCompact(d.byChannel.wholesale.revenue)}` },
@@ -239,6 +251,8 @@ export function DashboardPage() {
       ];
     }
     const out: Signal[] = [];
+    if (view === "retail" && awaiting) out.push({ title: `${count(awaiting)} order${awaiting === 1 ? " needs" : "s need"} packing`, body: "Keep fulfilment on schedule", tone: "gold" });
+    if (view === "wholesale" && overdue) out.push({ title: `${count(overdue)} invoice${overdue === 1 ? " is" : "s are"} overdue`, body: "Contact trade account buyers", tone: "gold" });
     if (low) out.push({ title: `${count(low)} low-stock product${low === 1 ? "" : "s"}`, body: "Reorder items before they sell out", tone: "gold" });
     if (both) {
       out.push({ title: `${view === "retail" ? "Retail" : "Wholesale"} filter applied`, body: `${view === "retail" ? "Wholesale" : "Retail"} transactions are hidden here`, tone: "violet" });
@@ -247,7 +261,7 @@ export function DashboardPage() {
       out.push({ title: "One stock balance", body: "Every sale draws from the same inventory", tone: "teal" });
       out.push({ title: "Add another channel any time", body: "Activate it in Settings → Selling channels", tone: "violet" });
     }
-    return out;
+    return out.slice(0, 3);
   })();
 
   return (
@@ -322,6 +336,14 @@ export function DashboardPage() {
             Still having trouble? Contact support
           </Link>
         </section>
+      )}
+
+      {failed && (
+        <FlowTiles>
+          {tiles.map((t) => (
+            <FlowTile key={t.label} tone={t.tone} label={t.label} value={t.value} caption={t.caption} />
+          ))}
+        </FlowTiles>
       )}
 
       {d && (
@@ -406,10 +428,12 @@ export function DashboardPage() {
                       { to: "/orders/new", label: "Record your first order" },
                     ]
                   : [
+                      ...(view === "retail" && awaiting ? [{ to: "/store/orders", label: "Fulfil open retail orders" }] : []),
+                      ...(view === "wholesale" && overdue ? [{ to: "/invoices", label: "Follow outstanding invoices" }] : []),
                       { to: "/reports", label: "Review channel revenue" },
                       { to: "/inventory/products", label: "Check the shared stock list" },
                       { to: "/inventory/export", label: "Export a stock summary" },
-                    ]
+                    ].slice(0, 3)
                 ).map((s, i) => (
                   <Link key={s.label} to={s.to} className={cn("flex min-h-[57px] items-center justify-center rounded-md px-4 text-center text-body-sm font-semibold text-ink-strong hover:underline", i % 2 ? "bg-surface-page" : "bg-surface-tint-violet")}>
                     {s.label}

@@ -56,7 +56,7 @@ export const TOPIC_KEYS: Record<Topic, Key[]> = {
   reviews: [["reviews"]],
   // Customer stats follow orders and invoices; edits come as "customers" or customer:updated.
   customers: [["customers"]],
-  // BiTechTeam launch services (Start a Business): the customer's requests.
+  // the BiManage team launch services (Start a Business): the customer's requests.
   services: [["services"]],
 };
 

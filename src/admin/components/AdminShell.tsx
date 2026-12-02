@@ -56,6 +56,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { to: "/admin/store-orders", label: "Store orders", icon: IconBuildingStore, can: "orders.read" },
   { to: "/admin/support/tickets", label: "Support", icon: IconLifebuoy, can: "support.manage" },
   { to: "/admin/services/requests", label: "Launch services", icon: IconRocket, can: "support.manage" },
+  { to: "/admin/sourcing-interest", label: "International sourcing", icon: IconWorld, can: "support.manage" },
   { to: "/admin/reviews", label: "Reviews", icon: IconStar, can: "reviews.moderate" },
   { to: "/admin/announcements", label: "Announcements", icon: IconBell, can: "announcements.send" },
   { to: "/admin/analytics", label: "Analytics", icon: IconChartBar, can: "stats.read" },

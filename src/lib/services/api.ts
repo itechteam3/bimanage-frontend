@@ -1,9 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
+import { browser } from "@/lib/store/api";
 import type { Attachment } from "@/lib/attachments";
 import type { StatusTone } from "@/components/ui";
 
-// BiTechTeam launch services ("Start a Business"): CAC registration, custom
+// the BiManage team launch services ("Start a Business"): CAC registration, custom
 // domain help and business set-up help (backend #129, /api/services). Every
 // query key starts with "services" (live updates: topic "services").
 
@@ -123,7 +124,7 @@ export interface NewServiceRequest {
 
 export const STATUS_LABELS: Record<ServiceStatus, string> = {
   submitted: "Request submitted",
-  awaiting_team: "Awaiting BiTechTeam response",
+  awaiting_team: "Awaiting BiManage team response",
   awaiting_customer: "Awaiting your information",
   quote_sent: "Quote sent / Awaiting payment",
   processing: "In progress",
@@ -143,13 +144,13 @@ export const statusTone = (s: ServiceStatus): StatusTone => STATUS_TONES[s] ?? "
 
 /** What happens next, in the customer's words, for each status. */
 export const NEXT_STEP: Record<ServiceStatus, string> = {
-  submitted: "BiTechTeam will review your request and contact you.",
-  awaiting_team: "A BiTechTeam member is reviewing your request.",
-  awaiting_customer: "Send the information BiTechTeam asked for below.",
+  submitted: "The BiManage team will review your request and contact you.",
+  awaiting_team: "A BiManage team member is reviewing your request.",
+  awaiting_customer: "Send the information the BiManage team asked for below.",
   quote_sent: "Review the quote. Work starts after you pay.",
-  processing: "BiTechTeam is working on your request.",
+  processing: "The BiManage team is working on your request.",
   completed: "Your request is complete.",
-  unable_to_proceed: "BiTechTeam can't continue with this request.",
+  unable_to_proceed: "The BiManage team can't continue with this request.",
 };
 
 export const SERVICE_NAMES: Record<ServiceType, string> = {
@@ -250,4 +251,4 @@ export function useVerifyQuotePayment(id: string) {
 }
 
 /** Paystack checkout (a full page redirect; tests replace `go`). */
-export const paystackRedirect = { go: (url: string) => window.location.assign(url) };
+export const paystackRedirect = { go: (url: string) => browser.go(url) };

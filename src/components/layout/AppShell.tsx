@@ -4,7 +4,7 @@ import { IconBell, IconCamera, IconMail, IconLogout, IconMenu2, IconLock, IconCh
 import { cn } from "@/lib/cn";
 import { Logo } from "@/components/brand/Logo";
 import { Avatar as AvatarImage, IconButton } from "@/components/ui";
-import { NAV_AREAS, MOBILE_TABS, areaFor, type NavAreaKey, type NavItem } from "@/config/navigation";
+import { NAV_AREAS, MOBILE_TABS, activeNav, type NavAreaKey, type NavItem } from "@/config/navigation";
 import { BackBar, HeaderBackButton } from "./BackNav";
 import { HelpMenu } from "@/components/tour/HelpMenu";
 import { CommandPalette, openCommandPalette, shortcutLabel } from "./CommandPalette";
@@ -75,12 +75,16 @@ function useActiveIndicator(list: RefObject<HTMLUListElement | null>, marker: Re
 }
 
 const COLLAPSED_KEY = "bimanage.nav.collapsed";
+/** Folded until someone opens them (keeps the sidebar short on smaller screens). */
+const FOLDED_BY_DEFAULT: NavAreaKey[] = ["grow"];
 function readCollapsed(): NavAreaKey[] {
   try {
-    const v = JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? "[]");
+    const saved = localStorage.getItem(COLLAPSED_KEY);
+    if (saved === null) return [...FOLDED_BY_DEFAULT];
+    const v = JSON.parse(saved);
     return Array.isArray(v) ? v.filter((k): k is NavAreaKey => NAV_AREAS.some((a) => a.key === k)) : [];
   } catch {
-    return [];
+    return [...FOLDED_BY_DEFAULT];
   }
 }
 
@@ -100,18 +104,19 @@ function useCollapsedAreas() {
   return { collapsed, toggle };
 }
 
-function NavLinkRow({ item, state, onNavigate }: { item: NavItem; state: "visible" | "locked"; onNavigate?: () => void }) {
+function NavLinkRow({ item, state, active, onNavigate }: { item: NavItem; state: "visible" | "locked"; active: boolean; onNavigate?: () => void }) {
   const Icon = item.icon;
   return (
     <li>
-      <NavLink
+      <Link
         to={item.to}
+        aria-current={active ? "page" : undefined}
         onClick={onNavigate}
-        className={({ isActive }) =>
+        className={
           cn(
             // The active background is the sliding indicator above.
             "motion-icon-host relative flex h-control-sm items-center gap-2 rounded-md px-2 py-1 text-nav transition-colors",
-            isActive ? "rounded-lg text-ink-brand" : "text-ink-on-brand hover:bg-line-on-brand"
+            active ? "rounded-lg text-ink-brand" : "text-ink-on-brand hover:bg-line-on-brand"
           )
         }
       >
@@ -120,7 +125,7 @@ function NavLinkRow({ item, state, onNavigate }: { item: NavItem; state: "visibl
         </span>
         <span className="flex-1 truncate">{item.label}</span>
         {state === "locked" && <IconLock aria-label="Upgrade to unlock" className="size-4 opacity-70" />}
-      </NavLink>
+      </Link>
     </li>
   );
 }
@@ -131,7 +136,8 @@ function NavList({ navState, onNavigate, idPrefix }: { navState?: AppShellProps[
   const list = useRef<HTMLUListElement>(null);
   const marker = useRef<HTMLSpanElement>(null);
   const { pathname } = useLocation();
-  const current = areaFor(pathname);
+  const activeItem = activeNav(pathname);
+  const current = activeItem?.area;
   const { collapsed, toggle } = useCollapsedAreas();
   // Opening a page in a folded group unfolds it.
   useEffect(() => {
@@ -167,7 +173,7 @@ function NavList({ navState, onNavigate, idPrefix }: { navState?: AppShellProps[
             </button>
             <ul id={groupId} aria-label={area.label} hidden={!open} className="mt-1 flex flex-col gap-1">
               {items.map(({ item, state }) => (
-                <NavLinkRow key={item.to} item={item} state={state} onNavigate={onNavigate} />
+                <NavLinkRow key={item.to} item={item} state={state} active={item.to === activeItem?.to} onNavigate={onNavigate} />
               ))}
             </ul>
           </li>
@@ -239,7 +245,7 @@ function UserMenu({ user, onLogout, onChangePhoto }: Pick<AppShellProps, "user" 
     <div ref={ref} className="relative">
       <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex items-center gap-3 rounded-lg p-1 pr-2 hover:bg-surface-pale">
         <Avatar user={user} />
-        <span className="max-w-48 truncate text-card-heading font-medium text-ink-strong">{user?.name}</span>
+        <span className="sr-only max-w-48 truncate text-card-heading font-medium text-ink-strong min-[1280px]:not-sr-only">{user?.name}</span>
         <IconChevronDown aria-hidden="true" className={cn("size-icon text-ink-strong transition-transform", open && "rotate-180")} />
       </button>
       {open && (
@@ -281,24 +287,24 @@ function DesktopHeader({ section, user, unread, onLogout, onChangePhoto }: Pick<
   const n = unread?.notifications ?? 0;
   const m = unread?.messages ?? 0;
   return (
-    <header className="hidden h-header items-center justify-between bg-surface-card px-12 lg:flex">
-      <p className="text-body-sm text-ink-secondary">
+    <header className="hidden h-header items-center justify-between gap-4 bg-surface-card px-6 lg:flex min-[1280px]:px-12">
+      <p className="min-w-0 truncate text-body-sm text-ink-secondary">
         Workspace<span aria-hidden="true">&nbsp;&nbsp;/&nbsp;&nbsp;</span>
         <span className="sr-only"> / </span>
         <span>{section}</span>
       </p>
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-3">
         <button
           type="button"
           onClick={openCommandPalette}
           aria-label={`Search BiManage (${shortcutLabel()})`}
           aria-keyshortcuts="Control+K Meta+K"
           data-tour="search"
-          className="flex h-header-action items-center gap-2 rounded-full bg-surface-pale pl-4 pr-2 text-body-sm text-ink-muted hover:bg-surface-tonal"
+          className="flex h-header-action min-w-header-action items-center justify-center gap-2 rounded-full bg-surface-pale px-3 text-body-sm text-ink-muted hover:bg-surface-tonal min-[1280px]:justify-start min-[1280px]:pl-4 min-[1280px]:pr-2"
         >
           <IconSearch aria-hidden="true" className="size-icon-sm" />
-          <span className="pr-6">Search</span>
-          <kbd aria-hidden="true" className="rounded-md border border-line-subtle bg-surface-card px-1.5 py-0.5 font-sans text-caption text-ink-muted">
+          <span className="hidden pr-6 min-[1280px]:inline">Search</span>
+          <kbd aria-hidden="true" className="hidden rounded-md border border-line-subtle bg-surface-card px-1.5 py-0.5 font-sans text-caption text-ink-muted min-[1280px]:inline">
             {shortcutLabel()}
           </kbd>
         </button>
@@ -312,7 +318,7 @@ function DesktopHeader({ section, user, unread, onLogout, onChangePhoto }: Pick<
           <IconMail aria-hidden="true" className="size-icon" />
           <Badge show={m > 0} />
         </Link>
-        <span className="w-2" />
+        <span className="w-0 min-[1280px]:w-2" />
         <UserMenu user={user} onLogout={onLogout} onChangePhoto={onChangePhoto} />
       </div>
     </header>

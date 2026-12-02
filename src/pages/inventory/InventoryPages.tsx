@@ -55,7 +55,8 @@ export function InventoryOverviewPage() {
   const s = stats.data;
 
   if (stats.isLoading) return <Loading label="Loading inventory…" />;
-  if (stats.error) return <ErrorNote error={stats.error} fallback="We couldn't load your inventory. Please try again." onRetry={() => void stats.refetch()} />;
+  // Nothing loaded yet: a full error. A failed refresh keeps the last saved stock on screen (Figma "Inventory / Loading & sync error").
+  if (stats.error && !s) return <ErrorNote error={stats.error} fallback="We couldn't load your inventory. Please try again." onRetry={() => void stats.refetch()} />;
   if (s && s.totalProducts === 0) return canEdit ? <AddFirstProduct /> : <AuthNote>No products have been added yet.</AuthNote>;
 
   const total = s?.totalProducts ?? 0;
@@ -78,6 +79,14 @@ export function InventoryOverviewPage() {
       >
         Inventory overview
       </PageTitle>
+      {stats.error && (
+        <div role="alert" className="flex flex-col gap-3 rounded-lg bg-warning-bg px-4 py-3 text-body-sm text-warning md:flex-row md:items-center">
+          <p className="flex-1">We couldn't refresh your inventory. You're seeing the last saved stock, and nothing has been changed.</p>
+          <Button size="md" variant="outlined" onClick={() => void stats.refetch()} loading={stats.isFetching} loadingText="Retrying…">
+            Retry syncing
+          </Button>
+        </div>
+      )}
       <p className="-mt-4 text-body-sm text-ink-muted">Monitor stock value, availability and low-stock alerts.</p>
 
       <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
@@ -191,7 +200,7 @@ export function ProductsPage() {
       <p className="-mt-4 text-body-sm text-ink-muted">Update quantities, pricing, barcodes and categories.</p>
       {/* One catalogue, one shared stock balance (Figma 4255:1189 "Shared inventory overview"). */}
       <FlowTiles>
-        <FlowTile tone="teal" label="Shared products" value={count(all.length)} caption={needRestock ? `${count(needRestock)} need restocking` : "One catalogue"} />
+        <FlowTile tone="teal" label="Shared products" value={count(all.length)} caption={needRestock ? `${count(needRestock)} ${needRestock === 1 ? "needs" : "need"} restocking` : "One catalogue"} />
         <FlowTile tone="violet" label="Available stock" value={count(all.reduce((n, p) => n + Math.max(0, p.stockQuantity), 0))} caption="Shared by every channel" />
         <FlowTile tone="blue" label="Retail enabled" value={count(all.filter((p) => p.channelBadge === "retail" || p.channelBadge === "both").length)} caption="Per-item pricing" />
         <FlowTile tone="gold" label="Wholesale enabled" value={count(all.filter((p) => p.channelBadge === "wholesale" || p.channelBadge === "both").length)} caption="Bulk tiers and MOQ" />
@@ -290,7 +299,7 @@ export function ProductsPage() {
           <DetailRows
             rows={[
               ["Categories", categories.length ? categories.join(" • ") : "None yet"],
-              ["Alerts", needRestock ? `${needRestock} item${needRestock === 1 ? "" : "s"} need restocking` : "None"],
+              ["Alerts", needRestock ? `${needRestock} item${needRestock === 1 ? " needs" : "s need"} restocking` : "None"],
               ["Lookup", <Link to="/inventory/lookup" className="font-semibold text-ink-brand hover:underline">Scan or enter a barcode</Link>],
             ]}
           />

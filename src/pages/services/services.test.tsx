@@ -7,12 +7,12 @@ import { installFakeBackend, renderApp, type FakeBackend } from "@/test/fakeBack
 import { paystackRedirect } from "@/lib/services/api";
 import { tourFor } from "@/lib/tours/tours";
 
-// Start a Business (BiTechTeam launch services, backend #129): the Launch Hub,
+// Start a Business (The BiManage team launch services, backend #129): the Launch Hub,
 // request forms, the submitted page, tracking with quote payment and replies.
 
 const STATUSES = [
   ["submitted", "Request submitted"],
-  ["awaiting_team", "Awaiting BiTechTeam response"],
+  ["awaiting_team", "Awaiting BiManage team response"],
   ["awaiting_customer", "Awaiting your information"],
   ["quote_sent", "Quote sent / Awaiting payment"],
   ["processing", "In progress"],
@@ -21,7 +21,7 @@ const STATUSES = [
 ].map(([value, label]) => ({ value, label }));
 const catalog = (cacOpen: boolean, paymentsAvailable = true) => ({
   services: [
-    { type: "cac", label: "CAC business registration", available: cacOpen, note: "CAC registration is filed with the Corporate Affairs Commission by an authorised agent working with BiTechTeam.", unavailableMessage: cacOpen ? null : "CAC business registration isn't open yet. We'll let you know as soon as it is." },
+    { type: "cac", label: "CAC business registration", available: cacOpen, note: "CAC registration is filed with the Corporate Affairs Commission by an authorised agent working with the BiManage team.", unavailableMessage: cacOpen ? null : "CAC business registration isn't open yet. We'll let you know as soon as it is." },
     { type: "domain", label: "Custom domain help", available: true, note: "The domain is registered in your name or your business's name. You always keep ownership.", unavailableMessage: null },
     { type: "business_setup", label: "Business set-up help", available: true, note: "", unavailableMessage: null },
   ],
@@ -44,7 +44,7 @@ const view = (over: Record<string, unknown> = {}) => {
     contactPhone: "",
     description: "Register Dior Factory as a limited company.",
     attachments: [],
-    cac: { entityType: "limited_company", proposedNames: ["Dior Factory Ltd"], natureOfBusiness: "", note: "CAC registration is filed with the Corporate Affairs Commission by an authorised agent working with BiTechTeam." },
+    cac: { entityType: "limited_company", proposedNames: ["Dior Factory Ltd"], natureOfBusiness: "", note: "CAC registration is filed with the Corporate Affairs Commission by an authorised agent working with the BiManage team." },
     domain: null,
     setup: null,
     infoRequest: null,
@@ -80,13 +80,13 @@ afterEach(() => {
 const last = (key: string) => [...fb.calls].reverse().find((c) => c.key === key);
 
 describe("Launch Hub", () => {
-  it("lists the services, keeps sourcing as coming soon, and is in the main navigation", async () => {
+  it("lists the services, links sourcing to the interest page, and is in the main navigation", async () => {
     renderApp("/start-a-business");
     expect(await screen.findByRole("heading", { name: "Business Launch Hub" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Start a Business" }).some((a) => a.getAttribute("href") === "/start-a-business")).toBe(true);
     expect(screen.getByRole("link", { name: /Request assistance/ })).toHaveAttribute("href", "/start-a-business/setup");
     const sourcing = screen.getByRole("heading", { name: "International product sourcing" }).closest("li")!;
-    expect(within(sourcing).queryByRole("link")).toBeNull();
+    expect(within(sourcing).getByRole("link", { name: /Register your interest/ })).toHaveAttribute("href", "/source/international");
     expect(await screen.findByText("No active requests yet")).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/Buy 13|—/);
   });
@@ -171,14 +171,14 @@ describe("custom domain request", () => {
     await user.type(await screen.findByLabelText(/Domain name/), "diorfactory");
     await user.selectOptions(screen.getByLabelText("Preferred domain extension"), ".com.ng");
     await user.type(screen.getByLabelText(/Where is the domain registered now/), "Whogohost");
-    await user.type(screen.getByLabelText("Owner name (optional)"), "BiTechTeam");
+    await user.type(screen.getByLabelText("Owner name (optional)"), "The BiManage team");
     await user.type(screen.getByLabelText(/how you plan to use this domain/), "Point it at my BiManage store.");
     await user.click(screen.getByRole("button", { name: "Submit domain request" }));
     await waitFor(() =>
       expect(last("POST /services/requests")?.body).toEqual({
         serviceType: "domain",
         description: "Assistance: Connect an existing domain\n\nPoint it at my BiManage store.",
-        domain: { name: "diorfactory.com.ng", alreadyOwned: true, owner: { name: "BiTechTeam", email: "" }, registrar: "Whogohost" },
+        domain: { name: "diorfactory.com.ng", alreadyOwned: true, owner: { name: "The BiManage team", email: "" }, registrar: "Whogohost" },
       })
     );
     const owner = screen.getByLabelText("Owner name (optional)");
@@ -254,7 +254,7 @@ describe("request tracking", () => {
     fb.handlers["POST /services/requests/r1/messages"] = () => [200, view({ status: "awaiting_team" })];
     renderApp("/services/requests/r1");
     expect(await screen.findByText("Please send a valid ID for each director.")).toBeInTheDocument();
-    const form = screen.getByRole("form", { name: "Reply to BiTechTeam" });
+    const form = screen.getByRole("form", { name: "Reply to the BiManage team" });
     await user.type(within(form).getByLabelText("Your message"), "ID attached.");
     await user.click(within(form).getByRole("button", { name: "Send message" }));
     await waitFor(() => expect(last("POST /services/requests/r1/messages")?.body).toEqual({ message: "ID attached." }));
@@ -280,7 +280,7 @@ describe("request tracking", () => {
     expect(within(card).getByRole("heading", { name: "DNS" })).toBeInTheDocument();
     expect(within(card).getByText(/CNAME shop cname.example.com/)).toBeInTheDocument();
     expect(within(card).getByText(/30 days and 7 days before/)).toBeInTheDocument();
-    expect(screen.queryByRole("form", { name: "Reply to BiTechTeam" })).toBeNull();
+    expect(screen.queryByRole("form", { name: "Reply to the BiManage team" })).toBeNull();
   });
 
   it("lists my requests by open and closed", async () => {

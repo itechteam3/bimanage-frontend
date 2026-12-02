@@ -125,6 +125,7 @@ describe("payment return (07.03 / 07.04 / 07.05)", () => {
     renderApp("/onboarding/payment?trxref=BMSP-1&reference=BMSP-1");
     expect(await screen.findByRole("heading", { name: /package activated/i })).toBeInTheDocument();
     expect(screen.getByText("Confirmed")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View subscription" })).toHaveAttribute("href", "/subscription");
   });
 
   it("a failed payment explains next steps and never claims activation", async () => {
@@ -192,7 +193,8 @@ describe("dashboard by selling channel (03.03-03.10)", () => {
       { id: "so1", ref: "BULK-201", name: "Sola Stores", channel: "wholesale", total: 840000, status: "Processing", link: "/store/orders/so1", at: "2026-11-27T10:00:00Z" },
       { id: "o1", ref: "ORD-1024", name: "Amara Yusuf", channel: "retail", total: 46000, status: "Completed", link: "/orders/o1", at: "2026-11-26T10:00:00Z" },
     ].filter((o) => channel === "all" || o.channel === channel),
-    wholesale: { bulkOrders: 18, tradeBuyers: 12, quotesAwaitingApproval: null, overdueTradeInvoices: null },
+    retail: { awaitingFulfilment: 12 },
+    wholesale: { bulkOrders: 18, tradeBuyers: 12, repeatBuyers: 4, quotesAwaitingApproval: null, overdueTradeInvoices: 2 },
     inventory: { totalProducts: 124, stockValue: 1, lowStock: 4, outOfStock: 1 },
   });
 
@@ -221,6 +223,9 @@ describe("dashboard by selling channel (03.03-03.10)", () => {
     expect(screen.getByText("+8.4% vs previous 30 days")).toBeInTheDocument();
     expect(screen.getByText("Viewing wholesale only · Retail remains active")).toBeInTheDocument();
     expect(screen.queryByText("ORD-1024")).not.toBeInTheDocument();
+    expect(screen.getByText("4 repeat buyers this period")).toBeInTheDocument();
+    expect(screen.getByText("2 invoices are overdue")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Follow outstanding invoices" })).toHaveAttribute("href", "/invoices");
     const call = [...fb.calls].reverse().find((c) => c.key === "GET /dashboard");
     expect(call).toBeTruthy();
   });
@@ -231,6 +236,20 @@ describe("dashboard by selling channel (03.03-03.10)", () => {
     renderApp("/dashboard");
     expect(await screen.findByRole("heading", { name: "Retail dashboard" })).toBeInTheDocument();
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(await screen.findByText("12 awaiting fulfilment")).toBeInTheDocument();
+    expect(screen.getByText("12 orders need packing")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Fulfil open retail orders" })).toHaveAttribute("href", "/store/orders");
+  });
+
+  it("an older server without the new counts keeps the previous captions", async () => {
+    fb.handlers["GET /selling-channels"] = () => [200, { channels: { ...BOTH, wholesale: { status: "available", activatedAt: null, pausedAt: null }, mode: "retail" }, isOwner: true }];
+    fb.handlers["GET /dashboard"] = (_b, _h, url) => {
+      const { retail: _r, ...rest } = data(url.searchParams.get("channel") ?? "all");
+      return [200, rest];
+    };
+    renderApp("/dashboard");
+    expect(await screen.findByText("128 units sold")).toBeInTheDocument();
+    expect(screen.queryByText(/awaiting fulfilment/)).not.toBeInTheDocument();
   });
 
   it("refresh failed: says nothing changed and offers a retry", async () => {
@@ -238,6 +257,10 @@ describe("dashboard by selling channel (03.03-03.10)", () => {
     renderApp("/dashboard");
     expect(await screen.findByText("Data is temporarily unavailable", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /refresh dashboard/i })).toBeInTheDocument();
+    // The layout stays: channels (loaded separately) are still shown, totals wait for a refresh.
+    expect(screen.getByText("Data status")).toBeInTheDocument();
+    expect(screen.getByText("Offline")).toBeInTheDocument();
+    expect(screen.getByText("Selling channels are not affected")).toBeInTheDocument();
     expect(screen.queryByText(/dashboardChannels\.js/)).not.toBeInTheDocument();
   });
 });

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { tokenStore } from "@/lib/auth/tokenStore";
 import { serverStatus } from "@/lib/api/serverStatus";
 import { installFakeBackend, renderApp, type FakeBackend } from "@/test/fakeBackend";
-import { MOBILE_TABS, MORE_MENU, NAV_AREAS, SIDEBAR_NAV, areaFor } from "@/config/navigation";
+import { MOBILE_TABS, MORE_MENU, NAV_AREAS, SIDEBAR_NAV, activeNav, areaFor } from "@/config/navigation";
 import { buildChecklist } from "@/lib/onboarding/checklist";
 import { WHATS_NEW } from "./WhatsNew";
 
@@ -100,10 +100,22 @@ describe("sidebar", () => {
     await user.click(sell);
     expect(sell).toHaveAttribute("aria-expanded", "false");
     expect(group).not.toBeVisible();
-    expect(JSON.parse(localStorage.getItem("bimanage.nav.collapsed")!)).toEqual(["sell"]);
+    expect(JSON.parse(localStorage.getItem("bimanage.nav.collapsed")!)).toEqual(["grow", "sell"]);
     // The area holding the current page is in the Start group, still open.
     expect(within(nav).getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Getting started" })).toHaveAttribute("href", "/onboarding/checklist");
+  });
+
+  it("Grow starts folded; wholesale and FELI sub-pages are in the nav", async () => {
+    renderApp("/dashboard");
+    await screen.findByRole("heading", { level: 1, name: /dashboard$/i });
+    const nav = screen.getAllByRole("navigation", { name: "Main" })[0]!;
+    expect(within(nav).getByRole("button", { name: /^Grow/ })).toHaveAttribute("aria-expanded", "false");
+    expect(within(nav).getByRole("button", { name: /^Sell/ })).toHaveAttribute("aria-expanded", "true");
+    expect(within(nav).getByRole("link", { name: "Wholesale buyers" })).toHaveAttribute("href", "/store/wholesale/buyers");
+    expect(within(nav).getByRole("link", { name: "Wholesale publishing" })).toHaveAttribute("href", "/store/wholesale/publish");
+    expect(within(nav).getByRole("link", { name: "What FELI can see" })).toHaveAttribute("href", "/feli/data-access");
+    expect(within(nav).getByRole("link", { name: "FELI history" })).toHaveAttribute("href", "/feli/history");
   });
 
   it("opening a page in a folded area unfolds it", async () => {
@@ -198,5 +210,59 @@ describe("What's new", () => {
     expect(dialog.textContent).not.toMatch(/Buy 13|—/);
     expect(screen.getAllByRole("button", { name: "What's new" }).length).toBeGreaterThan(0);
     expect(localStorage.getItem("bimanage.whatsnew.seen")).toBe(WHATS_NEW[0]!.id);
+  });
+});
+
+// Live bug (2026-12-01): on /store/wholesale/buyers the "Online Store" item
+// vanished. Every parent of a sub-page matched as active too, and the active
+// text colour (brand navy) on the navy sidebar made it invisible. Only the most
+// specific item is highlighted now; every other item keeps its normal look.
+describe("sub-pages keep every item in their group visible", () => {
+  const CASES: Array<[path: string, label: string]> = [
+    ["/store/wholesale/buyers", "Wholesale buyers"],
+    ["/store/wholesale/publish", "Wholesale publishing"],
+    ["/store/products", "Online Store"],
+    ["/store/channels/wholesale", "Online Store"],
+    ["/store/domain", "Store domain"],
+    ["/inventory/products/p1", "Inventory"],
+    ["/bisupplynet/suppliers", "BiSupplyNet"],
+    ["/bisupplynet/orders", "BiSupplyNet"],
+    ["/feli/data-access", "What FELI can see"],
+    ["/feli/history", "FELI history"],
+    ["/settings/team", "Team"],
+    ["/settings/profile", "Settings"],
+    ["/start-a-business/cac", "Start a Business"],
+    ["/onboarding/checklist", "Getting started"],
+    ["/projects/p1", "Projects"],
+  ];
+
+  it("activeNav picks the most specific item for each sub-page", () => {
+    for (const [path, label] of CASES) {
+      const hit = activeNav(path);
+      const item = NAV_AREAS.flatMap((a) => a.items).find((i) => i.to === hit?.to);
+      expect(item?.label, path).toBe(label);
+    }
+  });
+
+  it.each(CASES)("%s: group open, one item highlighted, every item visible", async (path, label) => {
+    fb.handlers["GET /reports/overview"] = () => [500, { message: "x" }];
+    renderApp(path);
+    const nav = (await screen.findAllByRole("navigation", { name: "Main" }))[0]!;
+    const area = NAV_AREAS.find((a) => a.items.some((i) => i.label === label))!;
+    await waitFor(() => expect(within(nav).getByRole("button", { name: new RegExp(`^${area.label}`) })).toHaveAttribute("aria-expanded", "true"));
+    const group = within(nav).getByRole("list", { name: area.label });
+    for (const item of area.items.filter((i) => !i.moreOnly)) {
+      const link = within(group).queryByRole("link", { name: new RegExp(`^${item.label}`) });
+      if (!link) continue; // hidden for this role or plan (none for an owner)
+      expect(link).toBeVisible();
+      if (item.label === label) {
+        expect(link).toHaveAttribute("aria-current", "page");
+      } else {
+        expect(link, `${item.label} on ${path}`).not.toHaveAttribute("aria-current");
+        expect(link.className, `${item.label} on ${path}`).toMatch(/text-ink-on-brand/);
+        expect(link.className).not.toMatch(/text-ink-brand/);
+      }
+    }
+    expect(within(nav).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page")).toHaveLength(1);
   });
 });

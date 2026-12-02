@@ -90,11 +90,13 @@ export const renameText = (s) => {
   for (const [a, b] of RENAMES) out = out.split(a).join(b);
   return out.replace(PHONE, fakePhone);
 };
-export const rename = (v) => {
-  if (Array.isArray(v)) return v.map(rename);
-  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, rename(x)]));
+const renameDeep = (v) => {
+  if (Array.isArray(v)) return v.map(renameDeep);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, renameDeep(x)]));
   return typeof v === "string" ? renameText(v) : v;
 };
+// Also used by the fixture API on computed responses (e.g. the wholesale portal), so photos apply there too.
+export const rename = (v) => withPhotos(renameDeep(v));
 
 const daysAgo = (n, h = 10) => { const d = new Date(); d.setDate(d.getDate() - n); d.setHours(h, 0, 0, 0); return d.toISOString(); };
 const day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() }; };

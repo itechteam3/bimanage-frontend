@@ -8,7 +8,7 @@ import { useCan, useOverview } from "../lib/hooks";
 import type { Capability, Overview } from "../lib/types";
 
 // 16.01 Platform overview: the queues that need an admin, platform health and
-// (for roles that see money) BiTechTeam's own revenue, live money only.
+// (for roles that see money) the BiManage team's own revenue, live money only.
 
 const RANGES: Array<[string, string]> = [
   ["today", "Today"],
@@ -126,7 +126,7 @@ function MoneyBlocks({ o }: { o: Overview }) {
   const r = o.revenue!;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
-      <Section title="BiTechTeam revenue (live)">
+      <Section title="BiManage revenue (live)">
         <p className="text-title-lg text-ink-strong">{naira(r.total)}</p>
         <p className="text-body-sm text-ink-muted">{r.change != null ? `${r.change > 0 ? "+" : ""}${r.change}% on the period before (${naira(r.previous)})` : "No revenue in the period before to compare."}</p>
         <div className="mt-3">

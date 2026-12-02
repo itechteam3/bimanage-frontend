@@ -60,7 +60,7 @@ import {
 } from "@/lib/support/api";
 
 // Help & support (Figma 12.05–12.17): support centre, tickets, the help
-// centre (FAQs) and BiTechTeam service requests.
+// centre (FAQs) and the BiManage team service requests.
 
 /** Skeleton rows while the screen loads (not a lone spinner). */
 const Loading = ({ label }: { label?: string }) => <ListSkeleton label={label} />;
@@ -245,7 +245,7 @@ export function SupportCentrePage() {
           </div>
         </Panel>
         <div className="flex flex-col gap-5">
-          <Panel tone="pale" title="Need a custom service?" subtitle="BiTechTeam can build your website, brand or social media for you.">
+          <Panel tone="pale" title="Need a custom service?" subtitle="The BiManage team can build your website, brand or social media for you.">
             <ButtonLink to="/support/service-requests/new" variant="outlined" fullWidth>
               Request a service <IconArrowRight aria-hidden="true" className="size-4" />
             </ButtonLink>
@@ -879,7 +879,8 @@ export function HelpCentrePage() {
   const filtered = Boolean(q || category);
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle actions={<ButtonLink to="/support/tickets/new" size="md" variant="outlined">Contact support</ButtonLink>}>Help centre</PageTitle>
+      <PageTitle actions={<ButtonLink to="/support/tickets/new" size="md" variant="outlined">Contact support</ButtonLink>}>Guided help articles</PageTitle>
+      <p className="-mt-4 text-body-sm text-ink-muted">Follow step-by-step guidance and open a support request if you still need help.</p>
       <SupportTabs />
       <form
         role="search"
@@ -1007,7 +1008,7 @@ export function HelpArticlePage() {
   );
 }
 
-// ── 12.14 Request a BiTechTeam service ───────────────────────────────────
+// ── 12.14 Request a BiManage team service ───────────────────────────────────
 
 const optional = (max: number, label: string) => z.string().trim().max(max, `Keep ${label} under ${max} characters.`);
 const serviceSchema = z.object({
@@ -1069,8 +1070,8 @@ export function NewServiceRequestPage() {
   return (
     <div className="flex flex-col gap-6">
       {guard.dialog}
-      <PageTitle>Request a BiTechTeam service</PageTitle>
-      <IntroCard eyebrow="Support / Custom service" title="Let BiTechTeam build it with you.">
+      <PageTitle>Request a BiManage team service</PageTitle>
+      <IntroCard eyebrow="Support / Custom service" title="Let the BiManage team build it with you.">
         Tell us what you need. The team follows up within 48 hours.
       </IntroCard>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -1134,7 +1135,7 @@ export function NewServiceRequestPage() {
           title="How it works"
           tips={[
             { title: "Send your request", body: "You get a request reference straight away." },
-            { title: "BiTechTeam follows up", body: "Within 48 hours, by email or phone." },
+            { title: "The BiManage team follows up", body: "Within 48 hours, by email or phone." },
             { title: "Agree the details", body: "Scope, price and timing are agreed before any work starts." },
           ]}
         />
@@ -1161,7 +1162,7 @@ export function ServiceRequestDetailPage() {
       {created && (
         <div className="flex items-center gap-3 rounded-xl bg-success-bg px-4 py-4 text-success">
           <IconCircleCheck aria-hidden="true" className="size-6 shrink-0" />
-          <p className="text-body-lg font-semibold">BiTechTeam will follow up with you within 48 hours.</p>
+          <p className="text-body-lg font-semibold">The BiManage team will follow up with you within 48 hours.</p>
         </div>
       )}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">

@@ -193,6 +193,12 @@ export function ProductFormPage() {
   const priceNow = Number(String(watch("sellingPrice") ?? "").replace(/[₦,\s]/g, "")) || 0;
   const liveChannels = channelsFrom(draft, priceNow || undefined);
 
+  // Figma "Inventory / Validation issues": after a failed save with several problems, list them above the form.
+  const problems = [
+    ...Object.values(formState.errors).map((e) => (e as { message?: string } | undefined)?.message),
+    ...Object.values(channelErrors),
+  ].filter((m): m is string => Boolean(m));
+
   if (editing && existing.isLoading) return <Loading />;
   if (editing && existing.error) return <ErrorNote error={existing.error} fallback="We couldn't load this product. Please try again." onRetry={() => void existing.refetch()} />;
 
@@ -219,6 +225,16 @@ export function ProductFormPage() {
       <IntroCard eyebrow="Workspace / Inventory" title="Stock can be published to your online store after saving." />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
+          {formState.isSubmitted && problems.length > 1 && (
+            <div role="alert" className="rounded-md bg-danger-bg p-4 text-body-sm text-danger">
+              <p className="font-semibold">Please correct these fields</p>
+              <ul className="mt-1 list-disc pl-5">
+                {[...new Set(problems)].map((m) => (
+                  <li key={m}>{m}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <Panel title="Product and stock information" subtitle="Required fields keep the inventory consistent.">
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 md:gap-x-10 md:gap-y-6">
               <Field label="Product name" required error={formState.errors.name?.message}>
@@ -234,12 +250,25 @@ export function ProductFormPage() {
                 <TextInput inputMode="numeric" placeholder="8901234567890" {...register("barcode")} trailing={<ScanButton iconOnly onCode={(c) => setValue("barcode", c, { shouldDirty: true, shouldValidate: true })} className="mr-1 min-h-0 px-3 py-2" />} />
               </Field>
               {editing ? (
-                <Field
-                  label="Current stock"
-                  hint={existing.data?.stock ? `On hand ${count(existing.data.stock.onHand)} · Reserved ${count(existing.data.stock.reserved)} · Available ${count(existing.data.stock.available)}. Change quantities with a stock adjustment, so it's recorded.` : "Change quantities with a stock adjustment, so it's recorded."}
-                >
-                  <TextInput value={`${count(existing.data?.stockQuantity)} units`} readOnly disabled />
-                </Field>
+                <div className="flex flex-col gap-2">
+                  <Field label="Current stock" hint="Change quantities with a stock adjustment, so it's recorded.">
+                    <TextInput value={`${count(existing.data?.stockQuantity)} units`} readOnly disabled />
+                  </Field>
+                  {existing.data?.stock && (
+                    <dl aria-label="Stock breakdown" className="grid grid-cols-3 gap-2 rounded-md bg-surface-pale p-3 text-body-sm">
+                      {([
+                        ["On hand", existing.data.stock.onHand],
+                        ["Reserved", existing.data.stock.reserved],
+                        ["Available", existing.data.stock.available],
+                      ] as const).map(([k, v]) => (
+                        <div key={k} className="flex flex-col">
+                          <dt className="text-caption text-ink-muted">{k}</dt>
+                          <dd className="font-semibold text-ink-strong">{count(v)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </div>
               ) : (
                 <Field label="Initial quantity" required error={formState.errors.stockQuantity?.message}>
                   <TextInput inputMode="numeric" placeholder="28" {...register("stockQuantity")} />

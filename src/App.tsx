@@ -39,6 +39,8 @@ import { StartRedirect } from "@/lib/account/preferences";
 const LandingPage = lazy(() => import("@/pages/landing/LandingPage"));
 const NewsletterPage = lazy(() => import("@/pages/landing/NewsletterPage"));
 const ContactPage = lazy(() => import("@/pages/landing/ContactPage"));
+const InternationalSourcingPublicPage = lazy(() => import("@/pages/sourcing/InternationalSourcingPage"));
+const InternationalSourcingAppPage = lazy(() => import("@/pages/sourcing/InternationalSourcingPage").then((m) => ({ default: m.InternationalSourcingAppPage })));
 const FaqPage = lazy(() => import("@/pages/landing/FaqPage"));
 const TermsPage = lazy(() => import("@/pages/landing/TermsPage"));
 const PrivacyPage = lazy(() => import("@/pages/landing/PrivacyPage"));
@@ -72,6 +74,7 @@ const SalesLedgerPage = reports("SalesLedgerPage");
 const InventoryReportPage = reports("InventoryReportPage");
 const InvoiceReportPage = reports("InvoiceReportPage");
 const SocialPage = lazy(() => import("@/pages/social/SocialPage").then((m) => ({ default: m.SocialPage })));
+const FutureFeaturesPage = lazy(() => import("@/pages/future/FutureFeaturesPage").then((m) => ({ default: m.FutureFeaturesPage })));
 // Inventory screens load as one chunk on first visit.
 const inventory = (name: keyof typeof import("@/pages/inventory")) => lazy(() => import("@/pages/inventory").then((m) => ({ default: m[name] })));
 const InventoryOverviewPage = inventory("InventoryOverviewPage");
@@ -173,7 +176,7 @@ const rev = (name: keyof typeof import("@/pages/reviews/index")) => lazy(() => i
 const PublicReviewsPage = rev("PublicReviewsPage");
 const WriteReviewPage = rev("WriteReviewPage");
 const ReviewSubmittedPage = rev("ReviewSubmittedPage");
-// Start a Business (BiTechTeam launch services): its own chunk.
+// Start a Business (The BiManage team launch services): its own chunk.
 const svc = (name: keyof typeof import("@/pages/services/ServicePages")) => lazy(() => import("@/pages/services/ServicePages").then((m) => ({ default: m[name] })));
 const LaunchHubPage = svc("LaunchHubPage");
 const SetupRequestPage = svc("SetupRequestPage");
@@ -310,6 +313,8 @@ export const routes = [
       { path: "/home", element: <Navigate to="/" replace /> },
       // Public contact page: for everyone, signed in or out.
       { path: "/contact", element: <ContactPage />, handle: { meta: { title: "Contact us", description: "Questions about BiManage, a demo for your team or help with your account? Send us a message and we'll reply by email." } } },
+      // International sourcing (coming soon): public, so manufacturers without an account can register interest.
+      { path: "/international-sourcing", element: <InternationalSourcingPublicPage />, handle: { meta: { title: "International sourcing", description: "International manufacturer sourcing is coming to BiManage. Wholesalers who want to import and manufacturers who want to supply can register their interest." } } },
       // Public FAQ and legal pages (shared PublicLayout), signed in or out.
       { path: "/faq", element: <FaqPage />, handle: { meta: { title: "Frequently asked questions", description: "Answers about BiManage plans and billing, your online store, retail and wholesale selling, wallet payouts, BiSupplyNet escrow, FELI, Start a Business, security and your account." } } },
       { path: "/terms", element: <TermsPage />, handle: { meta: { title: "Terms of Service", description: "The terms for using BiManage: accounts, plans and renewals, payments through Paystack, store commission, wallet payouts, BiSupplyNet escrow and FELI." } } },
@@ -472,6 +477,8 @@ export const routes = [
               { path: "/settings/*", element: <Navigate to="/settings" replace /> },
               // Coming soon on every plan (decision D5)
               { path: "/social", element: <SocialPage />, handle: { section: "Social media" } },
+              // Static coming-soon hub under More (Figma "Future features")
+              { path: "/future-features", element: <FutureFeaturesPage />, handle: { section: "Future features", back: back("/more", SCREENS.more) } },
             ],
           },
           // Online store (Figma 08.01–08.10). Freemium has the store "view only":
@@ -525,7 +532,7 @@ export const routes = [
               { path: "/support/service-requests/new", element: <NewServiceRequestPage />, handle: { section: "Support", back: back("/support", SCREENS.support) } },
               { path: "/support/service-requests/:id", element: <ServiceRequestDetailPage />, handle: { section: "Support", back: back("/support", SCREENS.support) } },
               { path: "/support/*", element: <Navigate to="/support" replace /> },
-              // Start a Business: BiTechTeam launch services (CAC, custom domain, business set-up)
+              // Start a Business: The BiManage team launch services (CAC, custom domain, business set-up)
               { path: "/start-a-business", element: <LaunchHubPage />, handle: { section: "Start a Business" } },
               { path: "/start-a-business/setup", element: <SetupRequestPage />, handle: { section: "Start a Business", back: back("/start-a-business", SCREENS.launch) } },
               { path: "/start-a-business/cac", element: <CacOverviewPage />, handle: { section: "Start a Business", back: back("/start-a-business", SCREENS.launch) } },
@@ -538,6 +545,7 @@ export const routes = [
               // FELI AI assistant (11.01–11.05)
               { path: "/feli", element: <FeliAssistantPage />, handle: { section: "FELI AI" } },
               { path: "/feli/review", element: <FeliReviewPage />, handle: { section: "FELI AI", back: back("/feli", SCREENS.feli) } },
+              { path: "/source/international", element: <InternationalSourcingAppPage />, handle: { section: "International sourcing", back: back("/bisupplynet", SCREENS.bisupplynet) } },
               { path: "/feli/data-access", element: <FeliDataAccessPage />, handle: { section: "FELI AI", back: back("/feli", SCREENS.feli) } },
               { path: "/feli/history", element: <FeliHistoryPage />, handle: { section: "FELI AI", back: back("/feli", SCREENS.feli) } },
               { path: "/feli/*", element: <Navigate to="/feli" replace /> },

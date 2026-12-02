@@ -9,6 +9,7 @@ import {
   IconTruckDelivery,
   IconWallet,
   IconSparkles,
+  IconTelescope,
   IconLifebuoy,
   IconCreditCard,
   IconSettings,
@@ -24,6 +25,10 @@ import {
   IconHelpCircle,
   IconRocket,
   IconWorld,
+  IconShieldCheck,
+  IconHistory,
+  IconUserCheck,
+  IconWorldUpload,
   type Icon,
 } from "@tabler/icons-react";
 import type { Feature } from "./plans";
@@ -92,6 +97,7 @@ export const NAV_AREAS: NavArea[] = [
     hint: "Buy stock from suppliers",
     items: [
       { label: "BiSupplyNet", to: "/bisupplynet", icon: IconTruckDelivery, feature: "bisupplynet", permission: ["accessBiSupplyNet", "sellOnBiSupplyNet"], description: "Buy from trusted suppliers and receive stock" },
+      { label: "International sourcing", to: "/source/international", icon: IconWorld, permission: ["accessBiSupplyNet", "sellOnBiSupplyNet"], description: "Import from manufacturers: register your interest" },
     ],
   },
   {
@@ -102,6 +108,8 @@ export const NAV_AREAS: NavArea[] = [
       { label: "Sales", to: "/sales", icon: IconChartBar, feature: "orders", permission: "viewAnalytics", description: "Sales overview" },
       { label: "Orders", to: "/orders", icon: IconReceipt, feature: "orders", description: "Record and track every sale" },
       { label: "Online Store", to: "/store", icon: IconBuildingStore, feature: "store", description: "Retail store, wholesale portal and online orders" },
+      { label: "Wholesale buyers", to: "/store/wholesale/buyers", icon: IconUserCheck, feature: "store", description: "Approve and invite trade buyers" },
+      { label: "Wholesale publishing", to: "/store/wholesale/publish", icon: IconWorldUpload, feature: "store", description: "Readiness checklist and publish your portal" },
       { label: "Customers", to: "/customers", icon: IconUsers, feature: CUSTOMERS_FEATURE, permission: CUSTOMER_PERMISSIONS.view, description: "Contacts, history and quick orders" },
       { label: "Invoices", to: "/invoices", icon: IconFileInvoice, feature: "invoices", permission: "manageInvoices", description: "Bill customers and track payment" },
     ],
@@ -128,6 +136,8 @@ export const NAV_AREAS: NavArea[] = [
     items: [
       { label: "Reports", to: "/reports", icon: IconReportAnalytics, feature: "analytics", permission: "viewAnalytics", description: "Sales, stock and invoice reports" },
       { label: "FELI AI", to: "/feli", icon: IconSparkles, description: "Answers from your business data" },
+      { label: "What FELI can see", to: "/feli/data-access", icon: IconShieldCheck, description: "Choose the data FELI may use" },
+      { label: "FELI history", to: "/feli/history", icon: IconHistory, description: "What FELI used and did" },
     ],
   },
   {
@@ -136,9 +146,10 @@ export const NAV_AREAS: NavArea[] = [
     hint: "Plans, social media, your domain and help",
     items: [
       { label: "Subscription", to: "/subscription", icon: IconCreditCard, ownerOnly: true, description: "Plan, credits and billing" },
-      { label: "Social media", to: "/social", icon: IconSpeakerphone, description: "Plan your posts" },
+      { label: "Social media", to: "/social", icon: IconSpeakerphone, description: "Social media automation: coming soon" },
       { label: "Store domain", to: "/store/domain", icon: IconWorld, feature: "store", description: "Your store's web address" },
       { label: "Help centre", to: "/support/help", icon: IconHelpCircle, description: "Guides and answers" },
+      { label: "Future features", to: "/future-features", icon: IconTelescope, moreOnly: true, description: "What's coming next to BiManage" },
     ],
   },
 ];
@@ -146,13 +157,23 @@ export const NAV_AREAS: NavArea[] = [
 /** Every sidebar destination, in area order. */
 export const SIDEBAR_NAV: NavItem[] = NAV_AREAS.flatMap((a) => a.items.filter((i) => !i.moreOnly));
 
-/** The area a path belongs to (the most specific destination wins). */
-export function areaFor(pathname: string): NavAreaKey | undefined {
-  let best: { key: NavAreaKey; len: number } | undefined;
+/**
+ * The one destination a path belongs to: the most specific match wins, so
+ * /store/wholesale/buyers is "Wholesale buyers", not also "Online Store".
+ * Only this item is highlighted; parents keep their normal look (a parent
+ * styled as active on the navy sidebar used to vanish).
+ */
+export function activeNav(pathname: string): { area: NavAreaKey; to: string } | undefined {
+  let best: { area: NavAreaKey; to: string } | undefined;
   for (const a of NAV_AREAS)
     for (const i of a.items)
-      if ((pathname === i.to || pathname.startsWith(`${i.to}/`)) && (!best || i.to.length > best.len)) best = { key: a.key, len: i.to.length };
-  return best?.key;
+      if ((pathname === i.to || pathname.startsWith(`${i.to}/`)) && (!best || i.to.length > best.to.length)) best = { area: a.key, to: i.to };
+  return best;
+}
+
+/** The area a path belongs to (the most specific destination wins). */
+export function areaFor(pathname: string): NavAreaKey | undefined {
+  return activeNav(pathname)?.area;
 }
 
 // Mobile tab bar (Figma "BiManage mobile bottom navigation", 26 Nov):

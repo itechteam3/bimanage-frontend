@@ -8,6 +8,7 @@ import { AuthNote } from "@/components/layout/AuthLayout";
 import { PayTermsNote } from "@/components/legal/PayTermsNote";
 import { isPaymentsUnavailable, PAYMENTS_COMING_SOON, startCheckout, useStartupPackages, verifyPayment, keys, type PaymentState, type StartupPackage } from "@/lib/workspace/api";
 import { naira } from "@/lib/format";
+import { browser } from "@/lib/store/api";
 import { friendlyText, errorMessage } from "@/lib/api/errorMessage";
 import { SUPPORT_EMAIL } from "@/config/links";
 import { useQueryClient } from "@tanstack/react-query";
@@ -142,7 +143,7 @@ export function CheckoutPage() {
     try {
       const res = await startCheckout(pkg.id);
       rememberRef(res.reference);
-      window.location.assign(res.authorizationUrl); // Paystack returns to /onboarding/payment
+      browser.go(res.authorizationUrl); // Paystack returns to /onboarding/payment
     } catch (err) {
       if (isPaymentsUnavailable(err)) setUnavailable(true);
       else setError(errorMessage(err, "We couldn't start the payment. Please try again."));
@@ -164,7 +165,7 @@ export function CheckoutPage() {
             <PriceBox label="One-time package price" value={naira(pkg.amount)} />
             <DetailRows
               rows={[
-                ["Package", `${pkg.name} — ${pkg.summary.toLowerCase()}`],
+                ["Package", `${pkg.name} · ${pkg.summary.toLowerCase()}`],
                 ["Duration", `${pkg.days} days of access`],
                 ["Payment", "Single package payment via Paystack"],
                 ["After access", "Select a subscription to continue"],
@@ -276,7 +277,7 @@ export function PaymentStatusPage() {
       <div className="flex flex-col gap-6">
         <PageTitle>Package activated</PageTitle>
         <IntroCard eyebrow="Payment / Confirmed" title="You're all set. Welcome aboard.">
-          Your {pkg?.name} package is active — here's how to make the most of it.
+          Your {pkg?.name} package is active. Here's how to make the most of it.
         </IntroCard>
         <Stepper steps={["Selected", "Paid", "Verified", "Start building"]} current={3} />
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -305,6 +306,15 @@ export function PaymentStatusPage() {
             ]}
           />
         </div>
+        <section className="flex flex-col gap-3 rounded-2xl bg-surface-pale px-5 py-5 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 className="text-body-lg font-semibold text-ink-strong">Your subscription, in one place</h2>
+            <p className="text-body-sm text-ink-muted">Review your access, usage and next subscription options at any time.</p>
+          </div>
+          <ButtonLink to="/subscription" variant="outlined" size="md">
+            View subscription
+          </ButtonLink>
+        </section>
       </div>
     );
   }
@@ -365,7 +375,7 @@ export function PaymentStatusPage() {
     <div className="flex flex-col gap-6">
       <PageTitle>Confirming your payment</PageTitle>
       <IntroCard eyebrow="Payment / Verification" title="Your payment is being checked.">
-        You can leave this screen and come back — we'll keep the result.
+        You can leave this screen and come back. We'll keep the result.
       </IntroCard>
       <Stepper steps={["Select", "Checkout", "Verify", "Access"]} current={2} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">

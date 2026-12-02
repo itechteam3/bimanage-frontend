@@ -281,6 +281,41 @@ export const TOURS: Tour[] = [
     ],
   },
   {
+    id: "social-media",
+    paths: ["/social"],
+    name: "Social media automation",
+    version: 1,
+    steps: [
+      { title: "Coming soon", body: "Social media automation is planned for a later release. Nothing is posted from BiManage yet." },
+      { target: { heading: "What to expect" }, title: "What's planned", body: "A content calendar, a publishing queue and performance insights, all in one place." },
+      { target: { heading: "Notify me" }, title: "Get told first", body: "Join the list and we'll email you the day it opens. Pick the channels you use if you like." },
+      HELP,
+    ],
+  },
+  {
+    id: "future-features",
+    paths: ["/future-features"],
+    name: "Future features",
+    version: 1,
+    steps: [
+      { title: "What's next", body: "Planned BiManage experiences live here. Timing is announced when plans are confirmed." },
+      { target: { heading: "Upcoming experiences" }, title: "Take a look", body: "Open a card to see what's planned and register your interest." },
+      HELP,
+    ],
+  },
+  {
+    id: "international-sourcing",
+    paths: ["/source/international"],
+    name: "International sourcing",
+    version: 1,
+    steps: [
+      { title: "Coming soon", body: "International manufacturer sourcing is on its way. Register now and the BiManage team will contact you when it opens." },
+      { target: { heading: "What to expect" }, title: "What's planned", body: "Find manufacturers, check their details and prepare larger sourcing requests." },
+      { target: { heading: "Register your interest" }, title: "Import or supply", body: "Wholesalers who want to import and manufacturers who want to supply can both sign up here." },
+      HELP,
+    ],
+  },
+  {
     id: "bisupplynet",
     // /bisupplynet sends buyers here.
     paths: ["/bisupplynet/suppliers"],
@@ -289,7 +324,7 @@ export const TOURS: Tour[] = [
     steps: [
       { title: "Welcome to BiSupplyNet", body: "Buy stock from verified suppliers. Your payment is held safely until the order arrives." },
       { target: { selector: '[data-app-main] [role="search"], [data-app-main] form' }, title: "Find the right supplier", body: "Filter by category, state and trust score, or search by name." },
-      { target: { heading: "Suppliers for your next restock" }, title: "Verified suppliers", body: "Every supplier here is checked by BiTechTeam. Open one to see their products and reviews." },
+      { target: { heading: "Suppliers for your next restock" }, title: "Verified suppliers", body: "Every supplier here is checked by the BiManage team. Open one to see their products and reviews." },
       { target: { text: "Browse products" }, title: "Browse products", body: "Compare wholesale prices across suppliers. Bigger orders can unlock cheaper bulk prices." },
       HELP,
     ],
@@ -333,6 +368,69 @@ export const TOURS: Tour[] = [
     ],
   },
   {
+    id: "bisupplynet-supplier-workspace",
+    // /bisupplynet/sell sends verified suppliers here (Figma "Supplier workspace").
+    paths: ["/bisupplynet/sell/earnings"],
+    name: "Supplier workspace",
+    version: 1,
+    steps: [
+      { title: "Your supplier workspace", body: "Your trust score, orders, money held for buyers and payouts, in one place." },
+      { target: { label: "Trust score" }, title: "Trust score", body: "Buyers see this. Fast fulfilment and good reviews raise it; unfulfilled orders lower it." },
+      { target: { label: "Escrow held" }, title: "Money held safely", body: "A buyer's payment is held until they confirm delivery, then it's released to you." },
+      { target: { heading: "Recent supplier activity" }, title: "Recent activity", body: "Paid orders and where each payment is. Open one to see the order." },
+      { target: { text: "Manage supplier orders" }, title: "Manage your orders", body: "Update fulfilment within 48 hours of payment to keep your trust score healthy." },
+      HELP,
+    ],
+  },
+  {
+    id: "bisupplynet-supplier-apply",
+    paths: ["/bisupplynet/sell/apply"],
+    name: "Apply as a supplier",
+    version: 2,
+    steps: [
+      { title: "Sell on BiSupplyNet", body: "Apply once with your business details. The BiManage team verifies every supplier before buyers can order." },
+      { target: { text: "Verification guide" }, title: "How verification works", body: "Read what's checked, how your profile score works and when you're approved straight away." },
+      { target: { heading: "Supplier verification" }, title: "Your business details", body: "Add your CAC number and a document that proves the business is registered. Complete details score higher." },
+      { target: { text: "Submit supplier application" }, title: "Send it for review", body: "We'll let you know the result. If we need more, you can update and send it again." },
+      HELP,
+    ],
+  },
+  {
+    id: "bisupplynet-orders",
+    paths: ["/bisupplynet/orders"],
+    name: "My wholesale orders",
+    version: 1,
+    steps: [
+      { title: "Your supplier orders", body: "Every order you placed on BiSupplyNet, with where your payment is." },
+      { target: { selector: '[data-app-main] [aria-label="Your wholesale orders"]' }, title: "Track each order", body: "Open an order to follow delivery, confirm it arrived, or report a problem." },
+      { target: { text: "Order more stock" }, title: "Restock", body: "Browse supplier products and order again. Your payment stays protected until delivery." },
+      HELP,
+    ],
+  },
+  {
+    id: "more",
+    paths: ["/more"],
+    name: "More",
+    version: 1,
+    steps: [
+      { title: "Everything in one list", body: "Every part of BiManage that isn't in the bottom bar, grouped like the menu." },
+      { target: { selector: '[data-app-main] section[aria-labelledby^="more-"]' }, title: "Grouped by area", body: "Start, Source, Sell, Manage, Understand and Grow. A lock means your plan doesn't include it yet." },
+      HELP,
+    ],
+  },
+  {
+    id: "getting-started",
+    paths: ["/onboarding/checklist"],
+    name: "Getting started",
+    version: 1,
+    steps: [
+      { title: "Your setup checklist", body: "Small steps to a ready-to-run business. Do them in any order, when you're ready." },
+      { target: { heading: "Setup progress" }, title: "Your progress", body: "See how many steps are done. Ticked steps are complete." },
+      { target: { selector: "[data-checklist-area]" }, title: "Grouped by area", body: "Steps follow the same areas as the menu. Open a step to go straight to it." },
+      HELP,
+    ],
+  },
+  {
     id: "reports",
     paths: ["/reports"],
     name: "Reports",
@@ -365,7 +463,7 @@ export const TOURS: Tour[] = [
     name: "Start a Business",
     version: 1,
     steps: [
-      { title: "Start a Business", body: "Get practical help from the BiTechTeam team to register, set up and grow your business." },
+      { title: "Start a Business", body: "Get practical help from the BiManage team to register, set up and grow your business." },
       { target: { heading: "What can we help you with?" }, title: "Pick a service", body: "Business set-up help, CAC registration or a custom domain. Each one starts with a short request." },
       { target: { heading: "A clear process" }, title: "No surprises", body: "The team reviews your request first. Any fee comes in a quote you approve before work starts." },
       { target: { heading: "Your service requests" }, title: "Follow your requests", body: "Every request you send shows here with its latest status." },
@@ -379,8 +477,8 @@ export const TOURS: Tour[] = [
     version: 1,
     steps: [
       { target: { selector: '[data-app-main] section[aria-label="Request status"]' }, title: "Where your request is", body: "The current status and what happens next. You'll also get a notification and an email when it changes." },
-      { target: { selector: '[data-app-main] section[aria-label="Quote"]' }, title: "Your quote", body: "When BiTechTeam sends a quote, review it here, then pay securely with Paystack or decline it." },
-      { target: { selector: '[data-app-main] form[aria-label="Reply to BiTechTeam"]' }, title: "Reply and send files", body: "Answer questions or send documents. BiTechTeam replies here." },
+      { target: { selector: '[data-app-main] section[aria-label="Quote"]' }, title: "Your quote", body: "When the BiManage team sends a quote, review it here, then pay securely with Paystack or decline it." },
+      { target: { selector: '[data-app-main] form[aria-label="Reply to the BiManage team"]' }, title: "Reply and send files", body: "Answer questions or send documents. The BiManage team replies here." },
       { target: { heading: "Your request timeline" }, title: "Every update", body: "Each step of your request, newest first." },
       HELP,
     ],
