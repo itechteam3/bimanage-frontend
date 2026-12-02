@@ -2,15 +2,21 @@ import { api, ApiError, type RequestOptions } from "@/lib/api/client";
 import { adminSession } from "./session";
 
 /**
+ * Headers and credentials for every admin call. The admin session is an
+ * httpOnly cookie the API sets (security review M4): the page never sees the
+ * token. X-Admin-Request is the API's cross-site request check.
+ */
+export const ADMIN_FETCH: Pick<RequestInit, "credentials"> & { headers: Record<string, string> } = { credentials: "include", headers: { "X-Admin-Request": "1" } };
+
+/**
  * A call to the BiManage API as the signed-in admin. Never sends the business
  * session token. A 401 ends the admin session (the guard sends the admin to
  * /admin/login); other errors are thrown as ApiError for the page to show.
  */
-export async function adminApi<T = unknown>(path: string, opts: Omit<RequestOptions, "token" | "auth" | "quiet401"> & { anonymous?: boolean } = {}): Promise<T> {
+export async function adminApi<T = unknown>(path: string, opts: Omit<RequestOptions, "token" | "auth" | "quiet401" | "credentials"> & { anonymous?: boolean } = {}): Promise<T> {
   const { anonymous, ...rest } = opts;
-  const token = anonymous ? null : adminSession.get();
   try {
-    return await api<T>(path, token ? { ...rest, token, quiet401: true } : { ...rest, auth: false, quiet401: true });
+    return await api<T>(path, { ...rest, auth: false, quiet401: true, credentials: ADMIN_FETCH.credentials, headers: { ...ADMIN_FETCH.headers, ...rest.headers } });
   } catch (err) {
     if (!anonymous && err instanceof ApiError && err.status === 401) adminSession.clear("ended");
     throw err;

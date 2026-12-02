@@ -30,7 +30,7 @@ const OVERVIEW = {
   series: [],
 };
 function signedInAs(role: keyof typeof CAN) {
-  adminSession.set(`admin-token-${role}`);
+  adminSession.set();
   fb.handlers["GET /admin/me"] = () => [200, me(role)];
   fb.handlers["GET /admin/overview"] = () => [200, OVERVIEW];
 }
@@ -173,7 +173,8 @@ describe("support", () => {
     expect(within(screen.getByRole("list", { name: "Ticket timeline" })).getByText("Customer reopened the ticket")).toBeInTheDocument();
     await user.upload(screen.getByLabelText("Add attach files"), new File(["x"], "receipt.png", { type: "image/png" }));
     expect(await screen.findByText("receipt.png")).toBeInTheDocument();
-    expect(last("POST /admin/upload/attachment")?.headers.Authorization).toBe("Bearer admin-token-support");
+    expect(last("POST /admin/upload/attachment")?.headers["X-Admin-Request"]).toBe("1");
+    expect(last("POST /admin/upload/attachment")?.credentials).toBe("include");
     await user.type(screen.getByLabelText(/Your reply/), "Here is the receipt.");
     await user.click(screen.getByRole("button", { name: "Send reply" }));
     await waitFor(() => expect(last("PUT /support/admin/tickets/t1/reply")?.body).toEqual({ message: "Here is the receipt.", attachments: [{ url: "https://res.cloudinary.com/bm/image/upload/bimanage/attachments/a.png", name: "receipt.png", type: "image/png", size: 2048 }] }));

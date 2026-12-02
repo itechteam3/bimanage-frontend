@@ -40,7 +40,7 @@ const OVERVIEW = {
 const { revenue: _r, test: _t, volume: _v, balances: _b, ...NO_MONEY } = OVERVIEW;
 
 function signedInAs(role: keyof typeof CAN, over: Partial<AdminMe> = {}) {
-  adminSession.set(`admin-token-${role}`);
+  adminSession.set();
   fb.handlers["GET /admin/me"] = () => [200, me(role, over)];
   fb.handlers["GET /admin/overview"] = () => [200, CAN[role]!.includes("payments.read") ? OVERVIEW : NO_MONEY];
 }
@@ -64,7 +64,7 @@ describe("sign-in", () => {
     fb.handlers["POST /admin/login"] = () => [200, { enrolRequired: true, stepToken: "step-enrol" }];
     fb.handlers["POST /admin/2fa/setup"] = () => [200, { otpauthUrl: "otpauth://totp/BiManage:boss?secret=ABCD", secret: "ABCDEFGHIJKLMNOP" }];
     const codes = Array.from({ length: 10 }, (_, i) => `aaaa-bbbb-${String(i).padStart(4, "0")}`);
-    fb.handlers["POST /admin/2fa/enable"] = () => [200, { token: "admin-session", admin: me("superadmin"), recoveryCodes: codes }];
+    fb.handlers["POST /admin/2fa/enable"] = () => [200, { admin: me("superadmin"), recoveryCodes: codes }];
     fb.handlers["GET /admin/me"] = () => [200, me("superadmin")];
     fb.handlers["GET /admin/overview"] = () => [200, OVERVIEW];
     const user = userEvent.setup();
@@ -73,6 +73,8 @@ describe("sign-in", () => {
     await user.type(screen.getByLabelText(/^Password/), "Strong-pass-123");
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(last("POST /admin/login")?.headers.Authorization).toBeUndefined();
+    // Cross-site: credentials so the browser keeps the httpOnly cookie the API sets.
+    expect(last("POST /admin/login")?.credentials).toBe("include");
     expect(await screen.findByAltText("QR code for your authenticator app")).toHaveAttribute("src", "data:image/png;base64,QR");
     expect(last("POST /admin/2fa/setup")?.body).toEqual({ stepToken: "step-enrol" });
     const boxes = screen.getAllByRole("textbox");
@@ -86,13 +88,15 @@ describe("sign-in", () => {
     await user.click(screen.getByLabelText(/saved these codes/));
     await user.click(go);
     expect(await screen.findByRole("heading", { name: "Platform overview" })).toBeInTheDocument();
-    expect(adminSession.get()).toBe("admin-session");
+    expect(adminSession.get()).toBe("signed-in");
+    expect(window.localStorage.getItem("bimanage.admin.signedIn")).toBe("signed-in");
+    expect(JSON.stringify({ ...window.localStorage })).not.toMatch(/admin-session|eyJ/);
     expect(tokenStore.get()).toBe("business-token");
   });
 
   it("a recovery code works once and says how many are left", async () => {
     adminStep.set({ token: "step-2fa", kind: "2fa", email: "boss@x.com" });
-    fb.handlers["POST /admin/login/verify"] = () => [200, { token: "admin-session", admin: me("superadmin"), recoveryCodesLeft: 2 }];
+    fb.handlers["POST /admin/login/verify"] = () => [200, { admin: me("superadmin"), recoveryCodesLeft: 2 }];
     signedInAs("superadmin");
     adminSession.clear();
     const user = userEvent.setup();
@@ -110,11 +114,14 @@ describe("sign-in", () => {
     expect(fb.calls.some((c) => c.key.startsWith("GET /admin/"))).toBe(false);
   });
 
-  it("admin calls carry the admin token, never the business one; a 401 ends the admin session", async () => {
+  it("admin calls use the httpOnly cookie (credentials + X-Admin-Request), never the business token; a 401 ends the admin session", async () => {
     signedInAs("superadmin");
     renderApp("/admin");
     await screen.findByRole("heading", { name: "Platform overview" });
-    expect(last("GET /admin/overview")?.headers.Authorization).toBe("Bearer admin-token-superadmin");
+    const call = last("GET /admin/overview")!;
+    expect(call.headers.Authorization).toBeUndefined();
+    expect(call.headers["X-Admin-Request"]).toBe("1");
+    expect(call.credentials).toBe("include");
     fb.handlers["GET /admin/users"] = () => [401, { message: "Your admin session has ended.", sessionEnded: true }];
     const user = userEvent.setup();
     await user.click(screen.getAllByRole("link", { name: "Users" })[0]!);
@@ -211,7 +218,8 @@ describe("disputes", () => {
     await user.click(within(dialog).getByRole("button", { name: "Confirm decision" }));
     expect(await screen.findByText("Dispute resolved")).toBeInTheDocument();
     expect(last("PUT /disputes/d1/resolve")?.body).toEqual({ outcome: "partial", refundAmount: 40000, resolution: "Half the bags arrived damaged.", reason: "Half the bags arrived damaged." });
-    expect(last("PUT /disputes/d1/resolve")?.headers.Authorization).toBe("Bearer admin-token-finance");
+    expect(last("PUT /disputes/d1/resolve")?.headers["X-Admin-Request"]).toBe("1");
+    expect(last("PUT /disputes/d1/resolve")?.credentials).toBe("include");
   });
   it("Support can read the case but not decide it", async () => {
     signedInAs("support");
@@ -291,7 +299,7 @@ describe("passwords and recovery codes", () => {
 
   it("changing the password asks for a two-step code", async () => {
     signedInAs("superadmin");
-    fb.handlers["PUT /admin/me/password"] = () => [200, { message: "ok", token: "fresh-admin-token" }];
+    fb.handlers["PUT /admin/me/password"] = () => [200, { message: "ok" }];
     const user = userEvent.setup();
     renderApp("/admin/account");
     await user.type(await screen.findByLabelText(/Current password/), "Old-password-123");
@@ -305,7 +313,7 @@ describe("passwords and recovery codes", () => {
     await user.click(go);
     expect(await screen.findByText(/other admin sessions were signed out/)).toBeInTheDocument();
     expect(last("PUT /admin/me/password")?.body).toEqual({ currentPassword: "Old-password-123", newPassword: "New-password-456", code: "123456" });
-    expect(adminSession.get()).toBe("fresh-admin-token");
+    expect(adminSession.get()).toBe("signed-in");
   });
 
   it("new recovery codes are named after the admin", async () => {

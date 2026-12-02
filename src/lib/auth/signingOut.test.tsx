@@ -86,7 +86,7 @@ describe("the wait limit", () => {
 
 describe("admin area", () => {
   it("uses the same overlay and returns to the admin sign-in", async () => {
-    adminSession.set("admin-token");
+    adminSession.set();
     fb.handlers["GET /admin/me"] = () => [200, { _id: "a1", name: "Ada", email: "ada@x.com", role: "support", roleLabel: "Support", isActive: true, twoFactorEnabled: true, lastLogin: null, can: ["stats.read"] }];
     fb.handlers["GET /admin/stats"] = () => [200, {}];
     let finish!: () => void;

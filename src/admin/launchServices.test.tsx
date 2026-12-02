@@ -20,7 +20,7 @@ const CAN: Record<string, Capability[]> = {
 };
 const me = (role: "admin" | "support"): AdminMe => ({ _id: ADMIN_ID, name: `Ada ${role}`, email: `${role}@bitechteam.test`, role, roleLabel: role, isActive: true, twoFactorEnabled: true, lastLogin: null, can: CAN[role]! });
 function signedInAs(role: "admin" | "support") {
-  adminSession.set(`admin-token-${role}`);
+  adminSession.set();
   fb.handlers["GET /admin/me"] = () => [200, me(role)];
 }
 

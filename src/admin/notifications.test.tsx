@@ -44,10 +44,12 @@ beforeEach(() => {
   serverStatus.set("up");
   fb = installFakeBackend();
   sockets = installFakeSockets();
-  adminSession.set("admin-token-1");
+  adminSession.set();
   unread = 2;
   items = [note(), note({ _id: "n2", priority: "normal", category: "disputes", categoryLabel: "Disputes", title: "Dispute opened (DSP-0003)", summary: "", link: "/admin/bisupplynet/disputes/d1", readAt: "2026-11-15T10:00:00Z" })];
   fb.handlers["GET /admin/me"] = () => [200, ME];
+  let tickets = 0;
+  fb.handlers["GET /admin/socket-ticket"] = () => [200, { ticket: `ticket-${++tickets}` }];
   fb.handlers["GET /admin/overview"] = () => [200, { period: { range: "30d", from: "", to: "", days: 30, timezone: "Africa/Lagos" }, users: { total: 0, verified: 0, suspended: 0, closing: 0, new: 0, newChange: null }, businesses: { freemium: 0, standard: 0, premium: 0, trial: 0, startupPackage: 0 }, queues: { openTickets: 0, overdueTickets: 0, openDisputes: 0, suppliersToReview: 0, failedRefunds: 0, domainsToAdd: 0 }, feli: { today: { messages: 0, totalTokens: 0, peakTokensPerMinute: 0, rateLimited: 0, busyReplies: 0 } }, series: [] }];
   fb.handlers["GET /admin/notifications/unread-count"] = () => [200, { unread }];
   fb.handlers["GET /admin/notifications"] = (_b, _h, url) => {
@@ -84,10 +86,14 @@ describe("the bell", () => {
     expect(await screen.findAllByRole("button", { name: "Notifications, 2 unread" })).not.toHaveLength(0);
     const s = sockets.latest("/admin")!;
     expect(s).toBeTruthy();
-    let auth: { token?: string } = {};
+    // The session is an httpOnly cookie: the socket gets a one-minute ticket instead.
+    let auth: { ticket?: string; token?: string } = {};
     (s.opts.auth as (cb: (d: object) => void) => void)((d) => (auth = d));
-    expect(auth.token).toBe("admin-token-1");
-    expect(last("GET /admin/notifications/unread-count")?.headers.Authorization).toBe("Bearer admin-token-1");
+    await waitFor(() => expect(auth.ticket).toBe("ticket-1"));
+    expect(auth.token).toBeUndefined();
+    const count = last("GET /admin/notifications/unread-count")!;
+    expect(count.headers.Authorization).toBeUndefined();
+    expect(count.credentials).toBe("include");
   });
 
   it("a live admin:notification refreshes the count", async () => {
@@ -100,19 +106,17 @@ describe("the bell", () => {
     expect(await screen.findAllByRole("button", { name: "Notifications, 3 unread" })).not.toHaveLength(0);
   });
 
-  it("reconnects with the new token when the admin token changes, and closes on sign-out", async () => {
+  it("each (re)connect asks for a fresh ticket, and the socket closes on sign-out", async () => {
     renderApp("/admin");
     await screen.findAllByRole("button", { name: "Notifications, 2 unread" });
-    const first = sockets.latest("/admin")!;
-    act(() => adminSession.set("admin-token-2"));
-    await waitFor(() => expect(first.closed).toBe(true));
-    const second = sockets.latest("/admin")!;
-    expect(second).not.toBe(first);
-    let auth: { token?: string } = {};
-    (second.opts.auth as (cb: (d: object) => void) => void)((d) => (auth = d));
-    expect(auth.token).toBe("admin-token-2");
+    const s = sockets.latest("/admin")!;
+    const auth = s.opts.auth as (cb: (d: object) => void) => void;
+    const got: Array<{ ticket?: string }> = [];
+    auth((d) => got.push(d));
+    auth((d) => got.push(d));
+    await waitFor(() => expect(got.map((d) => d.ticket)).toEqual(["ticket-1", "ticket-2"]));
     act(() => adminSession.clear());
-    await waitFor(() => expect(second.closed).toBe(true));
+    await waitFor(() => expect(s.closed).toBe(true));
   });
 
   it("the dropdown lists the latest items; opening one marks it read and goes to its record", async () => {

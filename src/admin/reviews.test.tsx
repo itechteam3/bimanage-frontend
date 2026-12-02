@@ -43,7 +43,7 @@ const review = (over: Partial<AdminReview> = {}): AdminReview => ({
 let current: AdminReview;
 function signedInAs(role: AdminRole) {
   const can: Capability[] = role === "superadmin" ? ["stats.read", "notifications.own", "reviews.moderate", "users.read", "admins.manage"] : role === "finance" ? ["stats.read", "notifications.own", "money.manage"] : ["stats.read", "notifications.own", "suppliers.review", "reviews.moderate"];
-  adminSession.set(`admin-token-${role}`);
+  adminSession.set();
   fb.handlers["GET /admin/me"] = () => [200, me(role, can)];
 }
 

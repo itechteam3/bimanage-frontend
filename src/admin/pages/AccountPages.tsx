@@ -83,8 +83,9 @@ function ChangePassword() {
     setError(null);
     setDone(false);
     try {
-      const r = await adminApi<{ token: string }>("/admin/me/password", { method: "PUT", body: { currentPassword: current, newPassword: next, ...(useRecovery ? { recoveryCode: recovery } : { code }) } });
-      adminSession.set(r.token);
+      // The API sets a fresh session cookie for this device.
+      await adminApi("/admin/me/password", { method: "PUT", body: { currentPassword: current, newPassword: next, ...(useRecovery ? { recoveryCode: recovery } : { code }) } });
+      adminSession.set();
       setCurrent("");
       setNext("");
       setCode("");

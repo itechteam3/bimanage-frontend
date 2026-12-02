@@ -57,10 +57,14 @@ type Query = Record<string, string | number | undefined>;
 const LiveContext = createContext(false);
 export const useAdminLive = () => useContext(LiveContext);
 
-/** The admin token, re-read whenever it's set or cleared (here or in another tab). */
+/** The signed-in marker, re-read whenever the session starts or ends (here or in another tab). */
 export const useAdminToken = () => useSyncExternalStore(adminSession.subscribe, adminSession.get, () => null);
 
-/** One /admin socket for the signed-in admin; reconnects with the new token when it changes. */
+/**
+ * One /admin socket for the signed-in admin. The session is an httpOnly
+ * cookie the page can't read, so each (re)connect asks the API for a
+ * one-minute socket ticket.
+ */
 export function AdminLiveUpdates({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const token = useAdminToken();
@@ -68,7 +72,12 @@ export function AdminLiveUpdates({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!token) return;
     const socket = transport.create(`${env.serverUrl}/admin`, {
-      auth: (cb: (d: object) => void) => cb({ token: adminSession.get() }),
+      auth: (cb: (d: object) => void) => {
+        adminApi<{ ticket: string }>("/admin/socket-ticket").then(
+          (r) => cb({ ticket: r.ticket }),
+          () => cb({})
+        );
+      },
       transports: ["websocket", "polling"],
       reconnectionDelay: 2_000,
       reconnectionDelayMax: 30_000,
