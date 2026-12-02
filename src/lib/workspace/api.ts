@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "@/lib/api/client";
 import type { PlanId } from "@/config/plans";
+import type { PackageDetails } from "@/lib/packages";
 
 // Typed workspace endpoints (docs/api-reference.md + backend PR #6).
 
@@ -50,7 +51,8 @@ export interface SetupSteps {
   areas?: SetupArea[];
 }
 
-export interface StartupPackage {
+/** A startup package with its full feature list, after-30-days rule and one-time inclusions (lib/packages.ts). */
+export interface StartupPackage extends PackageDetails {
   id: "starter" | "standard" | "premium";
   name: string;
   amount: number;

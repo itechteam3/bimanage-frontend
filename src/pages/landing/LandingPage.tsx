@@ -36,6 +36,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { pendingNext } from "@/lib/auth/pending";
 import { ErrorNote } from "@/components/feedback/ErrorNote";
+import { StartupPackageGrid } from "@/components/packages/StartupPackages";
 import { cn } from "@/lib/cn";
 import { naira } from "@/lib/format";
 import { FEATURE_LABELS } from "@/lib/subscription/api";
@@ -856,14 +857,9 @@ function Pricing() {
         {data?.startupPackages && data.startupPackages.length > 0 && (
           <div className="mt-12" data-reveal>
             <h3 className="text-center text-section-title text-ink-strong">One-time startup packages</h3>
-            <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-3">
-              {data.startupPackages.map((s) => (
-                <div key={s.id} className="rounded-xl border border-line-card bg-surface-card p-5">
-                  <p className="text-card-heading text-ink-strong">{s.name}</p>
-                  <p className="mt-1 text-title-sm text-ink-brand">{naira(s.amount)}{s.days ? <span className="text-body-sm text-ink-muted"> for {s.days} days</span> : null}</p>
-                  {s.summary && <p className="mt-2 text-body-sm text-ink-muted">{s.summary}</p>}
-                </div>
-              ))}
+            <p className="mx-auto mt-2 max-w-[40rem] text-center text-body-sm text-ink-muted">For new businesses: pay once and use it for 30 days. Nothing renews automatically.</p>
+            <div className="mt-5">
+              <StartupPackageGrid packages={data.startupPackages} heading="h4" />
             </div>
           </div>
         )}

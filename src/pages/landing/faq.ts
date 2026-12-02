@@ -83,7 +83,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
         q: "Is there a free plan?",
         a: [
           "Yes. Freemium is free and gives your business {credits:freemium} credits a day, which reset at midnight (Lagos time). Actions such as adding a product or creating an order use credits; opening inventory or analytics uses credits once a day.",
-          "Invoices, tasks and projects, messages, BiSupplyNet and a live online store need a paid plan, a trial or a startup package.",
+          "Invoices, tasks and projects, messages, BiSupplyNet and a live online store need a paid plan, a trial or a startup package that includes them (each package lists what it includes).",
         ],
         links: [{ label: "See plans and pricing", to: "/#pricing" }],
       },
@@ -109,7 +109,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
         id: "startup-packages",
         q: "What is a startup package?",
         a: [
-          "A startup package is a one-time payment that unlocks a set of features for 30 days. It is meant for businesses that are just starting, and it does not renew.",
+          "A startup package is a one-time payment that unlocks a set of features for 30 days. It is meant for businesses that are just starting, and it does not renew. Open \"What's included\" on each package under Plans and pricing to see every feature it unlocks.",
           "When the 30 days end, the account moves to Freemium unless you are on a paid plan. You can choose a plan at any time.",
         ],
       },

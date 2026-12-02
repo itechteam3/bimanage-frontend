@@ -1,19 +1,13 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import type { PlanInfo } from "@/lib/subscription/api";
+import type { PackageDetails } from "@/lib/packages";
 
 // Public landing page data (no sign-in). PRICES ALWAYS COME FROM THE API
 // (GET /public/plans) — nothing on the landing page hard-codes an amount.
 
-export interface PublicPackage {
-  id: string;
-  name: string;
-  amount: number;
-  currency?: string;
-  summary?: string;
-  tagline?: string;
-  days?: number;
-}
+/** A startup package with its full feature list (lib/packages.ts). */
+export type PublicPackage = PackageDetails;
 
 export interface PublicPlans {
   currency?: string;

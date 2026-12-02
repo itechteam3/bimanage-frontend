@@ -7,6 +7,7 @@ import { serverStatus } from "@/lib/api/serverStatus";
 import { installFakeBackend, renderApp, type FakeBackend } from "@/test/fakeBackend";
 import { installFakeSockets } from "@/test/fakeSocket";
 import { FEATURED_FAQS } from "./faq";
+import { STARTUP_PACKAGES_FIXTURE } from "@/test/fixtures/startupPackages";
 
 const PLANS = {
   currency: "NGN",
@@ -14,7 +15,7 @@ const PLANS = {
     { id: "freemium", name: "Freemium", description: "Get started for free", price: { monthly: 0, yearly: 0 }, credits: 100, features: { inventory: true, orders: true, store: "view_only" }, pricesConfirmed: true },
     { id: "standard", name: "Standard", description: "Core business tools", price: { monthly: 17500, yearly: 175000 }, credits: "unlimited", features: { inventory: true, orders: true, invoices: true, store: true }, pricesConfirmed: false },
   ],
-  startupPackages: [{ id: "starter", name: "Starter", amount: 199999, currency: "NGN", summary: "Core features", days: 30 }],
+  startupPackages: STARTUP_PACKAGES_FIXTURE,
 };
 const STATS = (show: boolean) => ({ businesses: { count: 1234, show }, storesLive: { count: 87, show }, ordersProcessed: { count: 9876, show: false }, reviews: { count: 0, average: 0, show: false } });
 
@@ -86,7 +87,9 @@ describe("landing page (/)", () => {
     expect(within(section).getByText(/introductory and may change/i)).toBeInTheDocument();
     await user.click(within(section).getByRole("radio", { name: "yearly" }));
     expect(within(section).getByText("₦175,000")).toBeInTheDocument();
-    expect(within(section).getByText("₦199,999")).toBeInTheDocument();
+    const starter = within(section).getByRole("region", { name: "Starter package" });
+    expect(within(starter).getByText("₦199,999")).toBeInTheDocument();
+    expect(within(section).getByRole("table", { name: /features in each startup package/i })).toBeInTheDocument();
     expect(within(section).getByText(/live online store \(view only\)/i)).toBeInTheDocument();
     expect(last("GET /public/plans")).toBeTruthy();
   });
