@@ -363,9 +363,10 @@ export const TOURS: Tour[] = [
     id: "bisupplynet-supplier-apply",
     paths: ["/bisupplynet/sell/apply"],
     name: "Apply as a supplier",
-    version: 1,
+    version: 2,
     steps: [
       { title: "Sell on BiSupplyNet", body: "Apply once with your business details. The BiManage team verifies every supplier before buyers can order." },
+      { target: { text: "Verification guide" }, title: "How verification works", body: "Read what's checked, how your profile score works and when you're approved straight away." },
       { target: { heading: "Supplier verification" }, title: "Your business details", body: "Add your CAC number and a document that proves the business is registered. Complete details score higher." },
       { target: { text: "Submit supplier application" }, title: "Send it for review", body: "We'll let you know the result. If we need more, you can update and send it again." },
       HELP,

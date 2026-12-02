@@ -100,6 +100,7 @@ describe("10.03 / 10.04 wholesaler application", () => {
     const router = renderApp("/bisupplynet/sell");
     await waitFor(() => expect(router.state.location.pathname).toBe("/bisupplynet/sell/apply"));
     expect(await screen.findByRole("heading", { name: "Apply as a supplier" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Verification guide" })).toHaveAttribute("href", "/support/help/supplier-verification-guide");
     await waitFor(() => expect(screen.getByLabelText("Profile trust score")).toHaveValue("10%"));
 
     await user.type(screen.getByLabelText(/registered business name/i), "Apex Agro Supplies Ltd");
@@ -132,6 +133,7 @@ describe("10.03 / 10.04 wholesaler application", () => {
     expect(await screen.findByRole("heading", { name: "Application in review" })).toBeInTheDocument();
     expect(screen.getByText("BSN-APP-0282")).toBeInTheDocument();
     expect(screen.getByText("In review")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Verification guide" })).toHaveAttribute("href", "/support/help/supplier-verification-guide");
   });
 
   it("a rejected applicant sees the reason and can apply again with their details filled in", async () => {

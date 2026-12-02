@@ -86,6 +86,15 @@ function useDebounced<T>(value: T, ms = 350): T {
   return v;
 }
 
+// In-app help article on how supplier verification works (backend content/help/bisupplynet.md).
+const VERIFICATION_GUIDE = "/support/help/supplier-verification-guide";
+
+const GuideLink = ({ variant }: { variant?: "outlined" }) => (
+  <ButtonLink to={VERIFICATION_GUIDE} size="md" variant={variant}>
+    Verification guide
+  </ButtonLink>
+);
+
 export function ApplyPage() {
   const profile = useMyWholesalerProfile();
   if (profile.isLoading) return <Loading label="Loading your seller profile…" />;
@@ -167,7 +176,7 @@ function ApplyFormView({ previous }: { previous: MyWholesalerProfile | null }) {
   return (
     <div className="flex flex-col gap-6">
       {guard.dialog}
-      <Heading title={previous?.infoRequest ? "Update your application" : previous ? "Apply again as a supplier" : "Apply as a supplier"} subtitle="Apply to sell through BiSupplyNet. Complete your business details for verification." />
+      <Heading title={previous?.infoRequest ? "Update your application" : previous ? "Apply again as a supplier" : "Apply as a supplier"} subtitle="Apply to sell through BiSupplyNet. Complete your business details for verification." action={<GuideLink />} />
       <Intro>Strong, complete profiles with a valid CAC number and a verification document may be approved automatically.</Intro>
       {previous?.infoRequest ? (
         <InfoRequestNote request={previous.infoRequest} />
@@ -363,7 +372,7 @@ export function ApplicationPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Heading title={title} subtitle={a.submittedAt ? `Your supplier profile was submitted on ${shortDate(a.submittedAt)}.` : "Your supplier profile has been submitted."} action={action} />
+      <Heading title={title} subtitle={a.submittedAt ? `Your supplier profile was submitted on ${shortDate(a.submittedAt)}.` : "Your supplier profile has been submitted."} action={<>{action}{a.status !== "verified" && <GuideLink variant="outlined" />}</>} />
       {a.status === "verified" && <SellTabs />}
       {a.infoRequest && <InfoRequestNote request={a.infoRequest} />}
       <Intro>{a.status === "pending" ? "You will be notified once verification is finished." : a.status === "verified" ? "Buyers can now find you and order your listings." : "Update your details and apply again whenever you're ready."}</Intro>
