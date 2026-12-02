@@ -788,6 +788,17 @@ function RetailPaymentPage() {
 
 // ── 08.19 Guest order tracking ────────────────────────────────────────────
 
+/**
+ * The key in the tracking link the store's emails send (#c=…). Only the
+ * customer has it, so only they can confirm delivery (which pays the store
+ * early). Read once, then taken out of the address bar.
+ */
+export function takeDeliveryKey(): string | null {
+  const key = new URLSearchParams(window.location.hash.slice(1)).get("c");
+  if (key) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  return key && /^[\w-]{16,64}$/.test(key) ? key : null;
+}
+
 const problemSchema = z.object({
   reason: z.enum(["not_received", "wrong_item", "damaged", "not_as_described", "other"], { message: "Choose what went wrong." }),
   message: z.string().trim().min(10, "Tell us a little more about what happened (at least 10 characters).").max(2000, "Keep it under 2,000 characters."),
@@ -797,7 +808,7 @@ const problemSchema = z.object({
  * "I received my order" (the store gets paid) and "Report a problem" (the
  * store's payment waits while BiManage support looks into it). Security fix P0-1.
  */
-function DeliveryActions({ o, email, onChange }: { o: PublicOrder; email: string; onChange: (o: PublicOrder) => void }) {
+function DeliveryActions({ o, email, deliveryKey, onChange }: { o: PublicOrder; email: string; deliveryKey: string | null; onChange: (o: PublicOrder) => void }) {
   const d = o.delivery!;
   const [reporting, setReporting] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -809,7 +820,7 @@ function DeliveryActions({ o, email, onChange }: { o: PublicOrder; email: string
     setError(null);
     setConfirming(true);
     try {
-      const r = await confirmStoreDelivery(o.trackingNo, email);
+      const r = await confirmStoreDelivery(o.trackingNo, email, deliveryKey);
       setDone(r.message);
       onChange(r.order);
     } catch (err) {
@@ -855,10 +866,13 @@ function DeliveryActions({ o, email, onChange }: { o: PublicOrder; email: string
       <p className="mt-1 text-body-sm text-ink-secondary">
         {d.canConfirm ? "Confirm once you have it. If something's wrong, report it and the store's payment waits while BiManage support helps." : "Report it and BiManage support will help. The store's payment waits until it's sorted."}
       </p>
+      {d.canConfirm && !deliveryKey && (
+        <p className="mt-2 text-body-sm text-ink-secondary">To confirm delivery, open the "Track your order" link in the email the store sent you.</p>
+      )}
       <ErrorNote error={error} fallback="We couldn't save that. Please try again." className="mt-3" />
       {!reporting ? (
         <div className="mt-3 flex flex-col gap-2 md:flex-row">
-          {d.canConfirm && (
+          {d.canConfirm && deliveryKey && (
             <Button size="md" onClick={() => void confirm()} loading={confirming} loadingText="Confirming…">
               Yes, I received my order
             </Button>
@@ -951,6 +965,8 @@ const trackSchema = z.object({ order: z.string().trim().min(4, "Enter your order
 
 export function TrackOrderPage() {
   const { slug, store } = useStorefront();
+  // The delivery-confirmation key from the customer's email link (#c=…).
+  const [deliveryKey] = useState(takeDeliveryKey);
   const [orderParam, setOrderParam] = useUrlState<string>("order", "");
   const [result, setResult] = useState<PublicOrder | null>(null);
   const [trackedEmail, setTrackedEmail] = useState("");
@@ -1035,7 +1051,7 @@ export function TrackOrderPage() {
               })}
             </ol>
           )}
-          {o && o.delivery && <DeliveryActions o={o} email={trackedEmail} onChange={setResult} />}
+          {o && o.delivery && <DeliveryActions o={o} email={trackedEmail} deliveryKey={deliveryKey} onChange={setResult} />}
         </Panel>
         <Panel title="Order details">
           {o ? (

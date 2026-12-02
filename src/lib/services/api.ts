@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
+import { browser } from "@/lib/store/api";
 import type { Attachment } from "@/lib/attachments";
 import type { StatusTone } from "@/components/ui";
 
@@ -250,4 +251,4 @@ export function useVerifyQuotePayment(id: string) {
 }
 
 /** Paystack checkout (a full page redirect; tests replace `go`). */
-export const paystackRedirect = { go: (url: string) => window.location.assign(url) };
+export const paystackRedirect = { go: (url: string) => browser.go(url) };

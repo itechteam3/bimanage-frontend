@@ -366,9 +366,10 @@ describe("storefront (guest, no sign-in)", () => {
     expect(await screen.findByText(/^Dispatched/)).toHaveTextContent(/Dispatched.*done/);
   });
 
-  it("tracking a delivered order: the customer confirms they received it", async () => {
+  it("tracking a delivered order: the customer confirms they received it (with the key from their email link)", async () => {
     const delivered = { ...ORDER, status: "delivered", delivery: { confirmed: false, confirmedAt: null, problemReported: false, problemOpen: false, canConfirm: true, canReport: true } };
     fb.handlers["GET /store-orders/track"] = () => [200, delivered];
+    window.history.replaceState(null, "", "/s/elijahapparel/track?order=BM-7K2Q-9MXA#c=KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK");
     fb.handlers["POST /store-orders/track/confirm-delivery"] = () => [200, { result: "confirmed", message: "Thanks for confirming you received your order.", order: { ...delivered, status: "completed", delivery: { ...delivered.delivery, confirmed: true, canConfirm: false, canReport: false } } }];
     const user = userEvent.setup();
     renderApp("/s/elijahapparel/track?order=BM-7K2Q-9MXA");
@@ -376,7 +377,8 @@ describe("storefront (guest, no sign-in)", () => {
     await user.click(screen.getByRole("button", { name: "Track" }));
     expect(await screen.findByRole("heading", { name: "Did your order arrive?" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Yes, I received my order" }));
-    await waitFor(() => expect(last("POST /store-orders/track/confirm-delivery")?.body).toEqual({ orderNumber: "BM-7K2Q-9MXA", email: "ada@example.com" }));
+    await waitFor(() => expect(last("POST /store-orders/track/confirm-delivery")?.body).toEqual({ orderNumber: "BM-7K2Q-9MXA", email: "ada@example.com", key: "KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK" }));
+    expect(window.location.hash).toBe("");
     expect(await screen.findByText("You confirmed you received this order")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Yes, I received my order" })).toBeNull();
   });
@@ -398,6 +400,19 @@ describe("storefront (guest, no sign-in)", () => {
     await user.click(screen.getByRole("button", { name: "Send report" }));
     await waitFor(() => expect(last("POST /store-orders/track/report-problem")?.body).toEqual({ orderNumber: "BM-7K2Q-9MXA", email: "ada@example.com", reason: "damaged", message: "The shirt arrived torn at the seam." }));
     expect(await screen.findByText("You reported a problem with this order")).toBeInTheDocument();
+  });
+
+  it("tracking without the email link: no confirm button, the email link is explained; reporting still works", async () => {
+    const delivered = { ...ORDER, status: "delivered", delivery: { confirmed: false, confirmedAt: null, problemReported: false, problemOpen: false, canConfirm: true, canReport: true } };
+    fb.handlers["GET /store-orders/track"] = () => [200, delivered];
+    window.history.replaceState(null, "", "/s/elijahapparel/track?order=BM-7K2Q-9MXA");
+    const user = userEvent.setup();
+    renderApp("/s/elijahapparel/track?order=BM-7K2Q-9MXA");
+    await user.type(await screen.findByLabelText(/email used/i), "ada@example.com");
+    await user.click(screen.getByRole("button", { name: "Track" }));
+    expect(await screen.findByText(/open the "Track your order" link in the email/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Yes, I received my order" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Report a problem" })).toBeInTheDocument();
   });
 
   it("tracking an order that hasn't been sent: no confirm button", async () => {

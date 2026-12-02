@@ -25,8 +25,11 @@ export const pendingInvite = {
 
 /** Where to go after signing in (only same-app paths). */
 export const safeNext = (next: string | null | undefined, fallback = "/dashboard") =>
-  // In-app paths only: no "//host", and no backslashes ("/\host" is read as another site).
-  next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : fallback;
+  // In-app paths only: no "//host", no backslashes ("/\host" is read as another
+  // site) and no control characters (browsers drop tabs and newlines, so a
+  // tab between two slashes would make "//host").
+  // eslint-disable-next-line no-control-regex
+  next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") && !/[\u0000-\u001f\u007f]/.test(next) ? next : fallback;
 
 /**
  * Where to land once signed in and onboarded, picked on a public page (e.g.
