@@ -1,4 +1,5 @@
 import { signOutWithFeedback } from "./signingOut";
+import { traceAuth } from "./trace";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { tokenStore } from "./tokenStore";
@@ -51,6 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userId = useRef<string | null>(null);
 
   const clear = useCallback((reason: SignOutReason) => {
+    traceAuth("clear", reason);
     tokenStore.clear();
     userId.current = null;
     queryClient.clear();
@@ -121,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const token = tokenStore.get();
     if (!token) return;
     load(token).catch((err) => {
+      traceAuth("restore failed", err);
       // A network failure keeps the token (the server may be waking). A 401/403
       // was already handled by the session-expired/suspended/closing signal
       // (which set the reason shown); anything else signs out quietly.

@@ -1,3 +1,4 @@
+import { traceAuth } from "./trace";
 // The session JWT (7-day, from the backend). Kept in localStorage so a
 // reload keeps you signed in; every access is guarded because storage can
 // be unavailable (private mode, blocked site data).
@@ -29,6 +30,7 @@ export const tokenStore = {
     }
   },
   clear(): void {
+    traceAuth("tokenStore.clear");
     memory = null;
     try {
       window.localStorage.removeItem(KEY);

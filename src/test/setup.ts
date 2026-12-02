@@ -1,8 +1,14 @@
 import "@testing-library/jest-dom/vitest";
-import { afterEach } from "vitest";
+import { afterEach, beforeEach, expect } from "vitest";
 import { cleanup } from "@testing-library/react";
 
 afterEach(() => cleanup());
+
+// Names the running test for src/lib/auth/trace.ts (CI flaky sign-out hunt).
+beforeEach(() => {
+  const st = expect.getState();
+  (globalThis as { __currentTest?: string }).__currentTest = `${st.testPath ?? ""} > ${st.currentTestName ?? ""}`;
+});
 
 // React Router's data router builds a Request (with an AbortSignal) for every
 // navigation. Under jsdom the signal is jsdom's but Request is Node's, and
