@@ -146,7 +146,7 @@ export const NAV_AREAS: NavArea[] = [
     hint: "Plans, social media, your domain and help",
     items: [
       { label: "Subscription", to: "/subscription", icon: IconCreditCard, ownerOnly: true, description: "Plan, credits and billing" },
-      { label: "Social media", to: "/social", icon: IconSpeakerphone, description: "Social media automation: coming soon" },
+      { label: "Social media", to: "/social", icon: IconSpeakerphone, description: "Join the waitlist for social media automation" },
       { label: "Store domain", to: "/store/domain", icon: IconWorld, feature: "store", description: "Your store's web address" },
       { label: "Help centre", to: "/support/help", icon: IconHelpCircle, description: "Guides and answers" },
       { label: "Future features", to: "/future-features", icon: IconTelescope, moreOnly: true, description: "What's coming next to BiManage" },
