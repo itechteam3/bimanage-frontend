@@ -72,7 +72,9 @@
   </head>
   <body>
     <noscript>BiManage needs JavaScript to run.</noscript>
-    <div id="root"></div>
+    <!-- Shown until the app starts (React replaces it). On a slow connection the
+         app takes several seconds to download; without this the page is blank. -->
+    <div id="root"><div class="flex min-h-dvh flex-col items-center justify-center gap-4 text-ink-brand" role="status"><svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32" fill="none" class="size-8 animate-spin motion-reduce:animate-none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="3" /><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg><p class="text-body-lg text-ink-muted">Loading BiManage…</p></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

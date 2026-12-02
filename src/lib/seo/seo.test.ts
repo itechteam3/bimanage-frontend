@@ -75,7 +75,7 @@ describe("store and product link previews (api/share.js)", () => {
     expect(out.match(/<title>/g)).toHaveLength(1);
     expect(out.match(/property="og:title"/g)).toHaveLength(1);
     expect(out.match(/rel="canonical"/g)).toHaveLength(1);
-    expect(out).toContain('<div id="root"></div>');
+    expect(out).toContain('<div id="root">');
     expect(out).toContain("/assets/index-abc.js");
     expect(out).toContain('rel="manifest"');
   });
