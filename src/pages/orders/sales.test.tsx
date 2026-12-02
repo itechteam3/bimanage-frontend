@@ -205,6 +205,25 @@ describe("invoices (05.03 / 05.06 / 05.10 / 05.11 / 05.13)", () => {
     expect(last("POST /invoices/i1/send")!.body).toMatchObject({ to: "amina@example.com", cc: ["acct@example.com", "boss@example.com"] });
   });
 
+  it("email: warns when To or CC isn't the customer's email; a send limit reply is shown kindly", async () => {
+    fb.handlers["POST /invoices/i1/send"] = () => [429, { message: "You've sent a lot of invoices in the last hour. Please wait a little and try again.", code: "INVOICE_SEND_LIMIT" }];
+    renderApp("/invoices/i1/email");
+    const user = userEvent.setup();
+    const to = await screen.findByLabelText(/^to email/i);
+    expect(screen.queryByText(/Check the address before you send/)).toBeNull();
+    await user.clear(to);
+    await user.type(to, "someone@else.com");
+    expect(await screen.findByText(/Check the address before you send/)).toBeInTheDocument();
+    expect(screen.getByText("someone@else.com")).toBeInTheDocument();
+    await user.clear(to);
+    await user.type(to, "AMINA@example.com");
+    await waitFor(() => expect(screen.queryByText(/Check the address before you send/)).toBeNull());
+    await user.type(screen.getByLabelText(/^cc/i), "boss@else.com");
+    expect(await screen.findByText(/Check the address before you send/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /send invoice to customer/i }));
+    expect(await screen.findByText(/Too many attempts/)).toBeInTheDocument();
+  });
+
   it("email: success goes to the sent screen", async () => {
     fb.handlers["POST /invoices/i1/send"] = () => [200, { invoice: { ...INVOICE, status: "sent" } }];
     const router = renderApp("/invoices/i1/email");
