@@ -535,6 +535,7 @@ export function CheckoutPage() {
       browser.go(res.authorizationUrl);
     } catch (err) {
       setPaying(false);
+      setRedirecting(false);
       if (isPaymentsUnavailable(err)) setUnavailable(true);
       else if (applyFieldErrors(err, setError, ["customerName", "customerEmail", "customerPhone", "deliveryAddress", "city", "state", "notes"])) setParams({}, { replace: true });
       else setFormError(err);

@@ -560,13 +560,47 @@ export const isPaystackUrl = (url: string) => {
   }
 };
 
-/** Leave the app for Paystack (a separate object so tests can stub it). Only Paystack URLs are followed. */
+const LEFT_FOR_PAYSTACK = "bimanage.leftForPaystack";
+
+/**
+ * Leave the app for Paystack (a separate object so tests can stub it). Only
+ * Paystack URLs are followed; anything else throws a friendly error, so the
+ * caller's catch turns "Opening Paystack…" back into a button with a message.
+ */
 export const browser = {
   go: (url: string) => {
-    if (isPaystackUrl(url)) window.location.assign(url);
-    else console.error("Payment link refused: not a Paystack checkout URL");
+    if (!isPaystackUrl(url)) {
+      console.error("Payment link refused: not a Paystack checkout URL");
+      throw new Error("We couldn't open the payment page. Please try again, or contact the BiManage team if it keeps happening.");
+    }
+    try {
+      sessionStorage.setItem(LEFT_FOR_PAYSTACK, "1");
+    } catch {
+      /* storage blocked: the Back fix below just won't apply */
+    }
+    window.location.assign(url);
   },
 };
+
+/**
+ * Back from Paystack: browsers can restore the page exactly as it was left
+ * (back/forward cache), with its button stuck on "Opening Paystack…". When a
+ * page we left for Paystack comes back that way, load it fresh instead.
+ */
+export function installPaystackReturnGuard(win: Window = window, reload: () => void = () => win.location.reload()) {
+  const onShow = (e: PageTransitionEvent) => {
+    let left = false;
+    try {
+      left = win.sessionStorage.getItem(LEFT_FOR_PAYSTACK) === "1";
+      win.sessionStorage.removeItem(LEFT_FOR_PAYSTACK);
+    } catch {
+      /* ignore */
+    }
+    if (e.persisted && left) reload();
+  };
+  win.addEventListener("pageshow", onShow);
+  return () => win.removeEventListener("pageshow", onShow);
+}
 
 // ── Merchant: store orders (no Figma frame; built in the 08.xx style) ─────
 
