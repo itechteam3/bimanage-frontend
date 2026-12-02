@@ -3,8 +3,8 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { count } from "@/lib/format";
 import { Button } from "@/components/ui";
 import { AdminPage, Toolbar, SearchBox, FilterSelect, Metrics, Records, Guidance, Pager, Section, Facts, Pill, ReasonDialog, ErrorBox, Loading, dateOnly, dateTime, words, useDebounced, type Column } from "../components/AdminKit";
-import { useAdminAction, useCan, useOverview, useUser, useUsers } from "../lib/hooks";
-import type { AdminUserRow } from "../lib/types";
+import { useAdminAction, useCan, useFeliAudit, useOverview, useUser, useUsers } from "../lib/hooks";
+import type { AdminUserDetail, AdminUserRow, FeliAuditEntry, WholesaleBuyerStatus } from "../lib/types";
 
 // 16.02 User accounts: find accounts, review status, suspend or reactivate
 // (decision A8: a reason is required; the person is emailed, signed out, and
@@ -156,6 +156,14 @@ export function UserDetailPage() {
           <Facts rows={[["Supplier", d.wholesalerProfile.businessName], ["Verification", <Pill key="v" value={d.wholesalerProfile.verificationStatus} />], ["Payout account", d.wholesalerProfile.accountNumber ? `${d.wholesalerProfile.bankName || "Bank"} ${d.wholesalerProfile.accountNumber}` : "Not set"]]} />
         </Section>
       )}
+      <ChannelsSections d={d} />
+      {can("support.manage") && (
+        <p>
+          <Link to={`/admin/users/${u._id}/feli`} className="text-body-sm font-semibold text-ink-brand">
+            FELI history for this business →
+          </Link>
+        </p>
+      )}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
         <Section title={`Team (${d.team.length})`}>
           {d.team.length ? (
@@ -246,6 +254,169 @@ export function UserDetailPage() {
             }
           )
         }
+      />
+    </AdminPage>
+  );
+}
+
+// Selling channels (26 Nov plan): what the business sells on, the store's
+// retail storefront and wholesale portal, and its wholesale buyers. Read-only,
+// for support. Buyers' contact details are not shown.
+const CHANNEL_LABEL: Record<string, string> = { active: "On", paused: "Paused", available: "Off" };
+const MODE_LABEL: Record<string, string> = { retail: "Retail only", wholesale: "Wholesale only", both: "Retail and wholesale", none: "No channel on" };
+const BUYER_STATUS: Array<[WholesaleBuyerStatus, string]> = [
+  ["pending", "Waiting for approval"],
+  ["approved", "Approved"],
+  ["invited", "Invited"],
+  ["rejected", "Declined"],
+  ["revoked", "Access removed"],
+];
+const channelPill = (status: string) => <Pill value={status === "available" ? "inactive" : status} label={CHANNEL_LABEL[status] || words(status)} />;
+const since = (status: string, at: string | null) => (status === "active" && at ? <span className="text-body-sm text-ink-secondary">since {dateOnly(at)}</span> : null);
+
+export function ChannelsSections({ d }: { d: AdminUserDetail }) {
+  const sc = d.sellingChannels;
+  const st = d.storeChannels;
+  const wb = d.wholesaleBuyers;
+  if (!sc && st === undefined && !wb) return null;
+  return (
+    <>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
+        {sc && (
+          <Section title="Selling channels">
+            <Facts
+              rows={[
+                ["Sells", MODE_LABEL[sc.mode] || words(sc.mode)],
+                ["Retail", <span key="r" className="flex flex-wrap items-center gap-2">{channelPill(sc.retail.status)}{since(sc.retail.status, sc.retail.activatedAt)}</span>],
+                ["Wholesale", <span key="w" className="flex flex-wrap items-center gap-2">{channelPill(sc.wholesale.status)}{since(sc.wholesale.status, sc.wholesale.activatedAt)}</span>],
+                ["Chosen", sc.derived ? "Not yet (from the old account type)" : sc.chosenAt ? dateOnly(sc.chosenAt) : sc.migratedAt ? `From the old account type, ${dateOnly(sc.migratedAt)}` : "From the old account type"],
+              ]}
+            />
+            {sc.history.length > 0 && (
+              <>
+                <h3 className="mt-4 text-caption font-semibold uppercase text-ink-muted">Changes</h3>
+                <ol className="mt-2 flex flex-col gap-2" aria-label="Channel changes">
+                  {sc.history.map((h, i) => (
+                    <li key={i} className="rounded-lg bg-surface-pale px-3 py-2 text-body-lg">
+                      <p className="text-ink-strong">
+                        {words(h.channel)}: {CHANNEL_LABEL[h.from] || words(h.from)} to {CHANNEL_LABEL[h.to] || words(h.to)}
+                      </p>
+                      <p className="text-body-sm text-ink-secondary">
+                        {dateTime(h.at)}
+                        {h.by ? ` · ${words(h.by)}` : ""}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
+          </Section>
+        )}
+        {st !== undefined && (
+          <Section title="Store channels">
+            {st ? (
+              <Facts
+                rows={[
+                  ["Retail storefront", st.retail.enabled ? (st.retail.live ? "On and live" : "On (store not published)") : "Off"],
+                  ["Wholesale portal", st.wholesale.enabled ? (st.wholesale.published ? `Published${st.wholesale.publishedAt ? ` ${dateOnly(st.wholesale.publishedAt)}` : ""}` : "On, not published") : "Off"],
+                  st.wholesale.enabled ? ["Buyer access", st.wholesale.access === "invite" ? "Invite only" : "Apply and get approved"] : null,
+                  st.wholesale.enabled && st.wholesale.moq ? ["Minimum order", `${count(st.wholesale.moq)} units`] : null,
+                  st.wholesale.enabled ? ["Store price tiers", st.wholesale.tiers ? count(st.wholesale.tiers) : "None"] : null,
+                ]}
+              />
+            ) : (
+              <p className="text-body-lg text-ink-secondary">No online store yet.</p>
+            )}
+          </Section>
+        )}
+      </div>
+      {wb && (
+        <Section title={`Wholesale buyers (${count(wb.total)})`}>
+          <ul className="flex flex-wrap gap-2" aria-label="Buyers by status">
+            {BUYER_STATUS.map(([k, l]) => (
+              <li key={k} className="rounded-full bg-surface-pale px-3 py-1 text-body-sm text-ink-strong">
+                {l}: <span className="font-semibold">{count(wb.byStatus[k] || 0)}</span>
+              </li>
+            ))}
+          </ul>
+          {wb.recent.length ? (
+            <ul className="mt-3 flex flex-col gap-2" aria-label="Wholesale buyers">
+              {wb.recent.map((b) => (
+                <li key={b._id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-pale px-3 py-2 text-body-lg">
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-ink-strong [overflow-wrap:anywhere]">{b.businessName}</span>
+                    <span className="block text-body-sm text-ink-secondary">
+                      {b.contactName ? `${b.contactName} · ` : ""}
+                      {b.source === "invited" ? "Invited" : "Applied"} {dateOnly(b.appliedAt)}
+                      {b.lastSignInAt ? ` · last signed in ${dateOnly(b.lastSignInAt)}` : ""}
+                    </span>
+                  </span>
+                  <Pill value={b.status} label={BUYER_STATUS.find(([k]) => k === b.status)?.[1]} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-body-lg text-ink-secondary">No wholesale buyers yet.</p>
+          )}
+          {wb.total > wb.recent.length && <p className="mt-2 text-body-sm text-ink-muted">Showing the latest {wb.recent.length}.</p>}
+        </Section>
+      )}
+    </>
+  );
+}
+
+// FELI action history for one business (read-only, for support): what FELI
+// looked up and what it did or offered to do. Contact details are never kept.
+const FELI_KIND: Array<[string, string]> = [
+  ["", "Everything"],
+  ["action", "Actions"],
+  ["data_access", "Data looked up"],
+];
+const OUTCOME_LABEL: Record<string, string> = { done: "Done", failed: "Failed", cancelled: "Cancelled", expired: "Expired", proposed: "Waiting for confirmation", blocked: "Blocked", answered: "Answered" };
+
+export function FeliHistoryPage() {
+  const { id = "" } = useParams();
+  const [params, setParams] = useSearchParams();
+  const kind = params.get("kind") || "";
+  const page = Number(params.get("page") || 1);
+  const audit = useFeliAudit({ business: id, kind, page, limit: 20 });
+  const set = (k: string, v: string) => {
+    const next = new URLSearchParams(params);
+    if (v) next.set(k, v);
+    else next.delete(k);
+    if (k !== "page") next.delete("page");
+    setParams(next, { replace: true });
+  };
+  const columns: Column<FeliAuditEntry>[] = [
+    { key: "when", label: "When", cell: (e) => dateTime(e.createdAt) },
+    { key: "what", label: "What", cell: (e) => <span className="[overflow-wrap:anywhere]">{e.action ? e.action.label || words(e.action.name) : `Looked up ${e.areas.length ? e.areas.map((a) => words(a)).join(", ") : "business data"}`}</span> },
+    { key: "who", label: "Asked by", cell: (e) => `${e.user.name || "Team member"} (${words(e.user.role)})`, desktopOnly: true },
+    { key: "question", label: "Question", cell: (e) => <span className="line-clamp-2 [overflow-wrap:anywhere]">{e.question || "—"}</span>, desktopOnly: true },
+    { key: "outcome", label: "Outcome", cell: (e) => <Pill value={e.outcome} label={OUTCOME_LABEL[e.outcome] || words(e.outcome)} /> },
+  ];
+  const name = audit.data?.business.name;
+  return (
+    <AdminPage title={name ? `FELI history: ${name}` : "FELI history"} intro="What FELI looked up and did for this business. Read-only.">
+      <p className="-mt-3">
+        <Link to={`/admin/users/${id}`} className="text-body-sm font-semibold text-ink-brand">
+          ← Back to the account
+        </Link>
+      </p>
+      <Toolbar>
+        <FilterSelect label="Show" value={kind} onChange={(v) => set("kind", v)} options={FELI_KIND} />
+      </Toolbar>
+      <Records
+        title="FELI activity"
+        subtitle={audit.data ? `${count(audit.data.total)} entr${audit.data.total === 1 ? "y" : "ies"}` : undefined}
+        columns={columns}
+        rows={audit.data?.entries}
+        rowKey={(e) => e.id}
+        loading={audit.isPending}
+        error={audit.error}
+        onRetry={() => void audit.refetch()}
+        empty="FELI hasn't done anything for this business yet."
+        footer={audit.data && <Pager page={audit.data.page} totalPages={audit.data.totalPages} onPage={(p) => set("page", String(p))} />}
+        side={<Guidance title="About this history" rules={["Every lookup and every action FELI offered or took is listed.", "Customer emails and phone numbers are never kept here.", "Use it to answer questions about what FELI did. You can't change anything from here."]} />}
       />
     </AdminPage>
   );

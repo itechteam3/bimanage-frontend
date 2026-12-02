@@ -7,6 +7,9 @@ import { nairaExact } from "@/lib/format";
 import { AdminPage, AdminName, Toolbar, SearchBox, FilterSelect, Records, Guidance, Pager, Section, Facts, Pill, ErrorBox, Loading, ReasonDialog, NotAllowedNote, dateTime, dateOnly, useDebounced, type Column } from "../components/AdminKit";
 import { useAdminAction, useAdminMe, useAssignees, useCan, useLaunchRequest, useLaunchRequests, useLaunchSettings } from "../lib/hooks";
 import type { FirstResponse, LaunchDetail, LaunchRow, LaunchStatus } from "../lib/types";
+import { AttachmentPicker } from "@/components/attachments/AttachmentPicker";
+import type { Attachment } from "@/lib/attachments";
+import { adminUploadAttachment } from "../lib/api";
 
 // Launch services queue (Start a Business, backend #129): CAC registration,
 // custom domain and business set-up requests. First response target 48 hours.
@@ -475,7 +478,9 @@ export function LaunchRequestPage() {
   const [message, setMessage] = useState("");
   const [note, setNote] = useState("");
   const assign = useAdminAction<{ adminId: string | null }, LaunchDetail>("PUT", (v) => `/admin/services/requests/${v.id}/assign`);
-  const sendMessage = useAdminAction<{ message: string }, LaunchDetail>("POST", (v) => `/admin/services/requests/${v.id}/messages`);
+  const sendMessage = useAdminAction<{ message: string; attachments?: Attachment[] }, LaunchDetail>("POST", (v) => `/admin/services/requests/${v.id}/messages`);
+  const [files, setFiles] = useState<Attachment[]>([]);
+  const [uploading, setUploading] = useState(false);
   const addNote = useAdminAction<{ note: string }, LaunchDetail>("POST", (v) => `/admin/services/requests/${v.id}/notes`);
   const start = useAdminAction<{ message?: string }, LaunchDetail>("POST", (v) => `/admin/services/requests/${v.id}/processing`);
   const complete = useAdminAction<{ message?: string }, LaunchDetail>("POST", (v) => `/admin/services/requests/${v.id}/complete`);
@@ -524,8 +529,9 @@ export function LaunchRequestPage() {
                 <Field label="Message (the customer gets it by email and in the app)">
                   <TextArea rows={4} maxLength={5000} value={message} onChange={(e) => setMessage(e.target.value)} />
                 </Field>
+                <AttachmentPicker value={files} onChange={setFiles} onBusy={setUploading} label="Attach files" upload={adminUploadAttachment} />
                 {sendMessage.error ? <ErrorBox error={sendMessage.error} /> : null}
-                <Button className="self-end" disabled={!message.trim()} loading={sendMessage.isPending} onClick={() => sendMessage.mutate({ id, message: message.trim() }, { onSuccess: () => (setMessage(""), setDone("Message sent. The customer has been notified.")) })}>
+                <Button className="self-end" disabled={!message.trim() || uploading} loading={sendMessage.isPending} onClick={() => sendMessage.mutate({ id, message: message.trim(), ...(files.length ? { attachments: files } : {}) }, { onSuccess: () => (setMessage(""), setFiles([]), setDone("Message sent. The customer has been notified.")) })}>
                   Send message
                 </Button>
               </div>

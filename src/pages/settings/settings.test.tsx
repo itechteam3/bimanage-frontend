@@ -224,8 +224,7 @@ describe("13.01 business profile", () => {
 
   it("the settings hub links every section and shows security alerts are always on", async () => {
     renderApp("/settings");
-    // The settings page is a lazy chunk; CI can take over a second to load it.
-    expect(await screen.findByRole("link", { name: /business profile/i }, { timeout: 5000 })).toHaveAttribute("href", "/settings/business");
+    expect(await screen.findByRole("link", { name: /business profile/i })).toHaveAttribute("href", "/settings/business");
     expect(screen.getByRole("link", { name: /workspace preferences/i })).toHaveAttribute("href", "/settings/preferences");
     expect(screen.getByRole("link", { name: /choose which alerts reach you/i })).toHaveAttribute("href", "/notifications/preferences");
     expect(screen.getByText(/security alerts: always on/i)).toBeInTheDocument();

@@ -4,9 +4,12 @@ import { count } from "@/lib/format";
 import { Button, Field, SelectInput, TextArea } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { AdminPage, AdminName, Toolbar, SearchBox, FilterSelect, Metrics, Records, Guidance, Pager, Section, Facts, Pill, ErrorBox, Loading, dateTime, words, useDebounced, type Column } from "../components/AdminKit";
-import { useAdminAction, useAdminMe, useAssignees, useOverview, useServiceRequest, useServiceRequests, useTicket, useTickets } from "../lib/hooks";
-import type { ServiceRequest, Sla, TicketRow } from "../lib/types";
+import { useAdminAction, useAdminMe, useAssignees, useOverview, useServiceRequest, useServiceRequests, useTicket, useTicketRatings, useTickets } from "../lib/hooks";
+import type { ServiceRequest, Sla, TicketDetail, TicketRow } from "../lib/types";
 import { issueContextRows } from "@/lib/support/issues";
+import { AttachmentPicker } from "@/components/attachments/AttachmentPicker";
+import type { Attachment } from "@/lib/attachments";
+import { adminUploadAttachment } from "../lib/api";
 
 // 16.05 Support operations: tickets (first reply due by priority: urgent 2h,
 // high 4h, medium 24h, low 72h; claim or assign) and custom service requests.
@@ -35,7 +38,7 @@ export function SlaBadge({ sla }: { sla: Sla }) {
 
 export function SupportPage() {
   const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") === "requests" ? "requests" : "tickets";
+  const tab = params.get("tab") === "requests" ? "requests" : params.get("tab") === "ratings" ? "ratings" : "tickets";
   const view = params.get("view") || (params.get("sla") === "breached" ? "overdue" : "active");
   const priority = params.get("priority") || "";
   const page = Number(params.get("page") || 1);
@@ -63,7 +66,7 @@ export function SupportPage() {
   return (
     <AdminPage title="Support operations" intro="Manage issues, assistance requests and service enquiries.">
       <div role="tablist" aria-label="Support" className="flex gap-1">
-        {([["tickets", "Tickets"], ["requests", "Service requests"]] as Array<[string, string]>).map(([v, l]) => (
+        {([["tickets", "Tickets"], ["requests", "Service requests"], ["ratings", "Ratings"]] as Array<[string, string]>).map(([v, l]) => (
           <button key={v} role="tab" type="button" aria-selected={tab === v} onClick={() => setParams({ tab: v }, { replace: true })} className={cn("h-10 rounded-lg px-4 text-body-lg font-semibold", tab === v ? "bg-surface-tonal text-ink-brand" : "text-ink-secondary hover:bg-surface-pale")}>
             {l}
           </button>
@@ -78,7 +81,9 @@ export function SupportPage() {
           ]}
         />
       )}
-      {tab === "tickets" ? (
+      {tab === "ratings" ? (
+        <RatingsOverview />
+      ) : tab === "tickets" ? (
         <>
           <Toolbar>
             <SearchBox value={q} onChange={setQ} placeholder="Search ticket number, subject or email" />
@@ -119,6 +124,84 @@ export function SupportPage() {
   );
 }
 
+// How customers rated support in the last 30 days (GET /admin/support/ratings).
+export function RatingsOverview() {
+  const r = useTicketRatings(30);
+  if (r.error) return <ErrorBox error={r.error} onRetry={() => void r.refetch()} />;
+  if (!r.data) return <Loading />;
+  const d = r.data;
+  const max = Math.max(1, ...Object.values(d.spread));
+  const low = d.recent.filter((t) => t.score <= 2);
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+      <Section title={`Ratings, last ${d.days} days`}>
+        <p className="text-display text-ink-strong">{d.average != null ? `${d.average} / 5` : "No ratings yet"}</p>
+        <p className="text-body-sm text-ink-secondary">{count(d.count)} rated ticket{d.count === 1 ? "" : "s"}</p>
+        <ul className="mt-4 flex flex-col gap-2" aria-label="Ratings by score">
+          {(["5", "4", "3", "2", "1"] as const).map((s) => (
+            <li key={s} className="grid grid-cols-[3.5rem_minmax(0,1fr)_2.5rem] items-center gap-2 text-body-sm text-ink-strong">
+              <span>{s} star{s === "1" ? "" : "s"}</span>
+              <span className="h-2 rounded-full bg-surface-pale">
+                <span className={cn("block h-2 rounded-full", Number(s) <= 2 ? "bg-danger" : "bg-brand-navy")} style={{ width: `${(d.spread[s] / max) * 100}%` }} />
+              </span>
+              <span className="text-right">{count(d.spread[s])}</span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title="Low ratings to follow up">
+        {low.length ? (
+          <ul className="flex flex-col gap-2">
+            {low.map((t) => (
+              <li key={t._id} className="rounded-lg bg-surface-pale px-3 py-2 text-body-lg">
+                <p className="flex flex-wrap items-center justify-between gap-2">
+                  <Link to={`/admin/support/tickets/${t._id}`} className="font-semibold text-ink-brand">{t.ticketNumber}</Link>
+                  <Pill value={t.score <= 1 ? "failed" : "pending"} label={`${t.score} star${t.score === 1 ? "" : "s"}`} />
+                </p>
+                <p className="truncate text-ink-strong">{t.subject}</p>
+                {t.comment && <p className="mt-1 whitespace-pre-wrap text-body-sm text-ink-secondary [overflow-wrap:anywhere]">"{t.comment}"</p>}
+                <p className="mt-1 text-body-sm text-ink-muted">
+                  {dateTime(t.ratedAt)}
+                  {t.assignedTo ? ` · ${t.assignedTo.name}` : ""}
+                  {t.reopenCount ? ` · reopened ${t.reopenCount}×` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-body-lg text-ink-secondary">No low ratings in the last {d.days} days.</p>
+        )}
+      </Section>
+    </div>
+  );
+}
+
+// The ticket's history in the admin's words (the API phrases it for the customer).
+const TIMELINE_TITLE: Record<string, string> = {
+  your_reply: "Customer replied",
+  confirmed: "Customer confirmed the fix",
+  reopened: "Customer reopened the ticket",
+  rated: "Customer rated the support",
+};
+export function TicketTimeline({ d }: { d: TicketDetail }) {
+  if (!d.timeline?.length) return null;
+  return (
+    <Section title="Timeline">
+      <ol className="flex flex-col gap-2" aria-label="Ticket timeline">
+        {d.timeline.map((e, i) => (
+          <li key={i} className="border-l-2 border-surface-tonal pl-3">
+            <p className="text-body-lg text-ink-strong">{TIMELINE_TITLE[e.type] || e.title}</p>
+            <p className="text-body-sm text-ink-secondary [overflow-wrap:anywhere]">
+              {dateTime(e.at)}
+              {e.detail ? ` · ${e.detail}` : ""}
+            </p>
+          </li>
+        ))}
+      </ol>
+    </Section>
+  );
+}
+
 const TICKET_STATUS: Array<[string, string]> = [
   ["open", "Open"],
   ["in_progress", "In progress"],
@@ -136,7 +219,9 @@ export function TicketDetailPage() {
   const [status, setStatus] = useState("");
   const [priority, setPriority] = useState("");
   const [done, setDone] = useState<string | null>(null);
-  const reply = useAdminAction<{ message?: string; status?: string; priority?: string }>("PUT", (v) => `/support/admin/tickets/${v.id}/reply`);
+  const [files, setFiles] = useState<Attachment[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const reply = useAdminAction<{ message?: string; status?: string; priority?: string; attachments?: Attachment[] }>("PUT", (v) => `/support/admin/tickets/${v.id}/reply`);
   const assign = useAdminAction<{ adminId: string | null }>("PUT", (v) => `/admin/support/tickets/${v.id}/assign`);
   useEffect(() => {
     if (t.data) {
@@ -149,12 +234,13 @@ export function TicketDetailPage() {
   const d = t.data;
   const canAssignOthers = me && (me.role === "superadmin" || me.role === "admin");
   const send = () => {
-    const body: { message?: string; status?: string; priority?: string } = {};
+    const body: { message?: string; status?: string; priority?: string; attachments?: Attachment[] } = {};
     if (message.trim()) body.message = message.trim();
+    if (message.trim() && files.length) body.attachments = files;
     if (status && status !== d.status) body.status = status;
     if (priority && priority !== d.priority) body.priority = priority;
     if (!Object.keys(body).length) return;
-    reply.mutate({ id, ...body }, { onSuccess: () => (setMessage(""), setDone(body.message ? "Reply sent. The customer has been emailed." : "Ticket updated.")) });
+    reply.mutate({ id, ...body }, { onSuccess: () => (setMessage(""), setFiles([]), setDone(body.message ? "Reply sent. The customer has been emailed." : "Ticket updated.")) });
   };
   return (
     <AdminPage title={`${d.ticketNumber}: ${d.subject}`}>
@@ -191,6 +277,8 @@ export function TicketDetailPage() {
               <Field label="Your reply (the customer gets it by email and in the app)">
                 <TextArea rows={5} value={message} onChange={(e) => setMessage(e.target.value)} maxLength={5000} />
               </Field>
+              <AttachmentPicker value={files} onChange={setFiles} onBusy={setUploading} label="Attach files" upload={adminUploadAttachment} />
+              {files.length > 0 && !message.trim() && <p className="text-body-sm text-ink-muted">Write a message to send the files with it.</p>}
               <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
                 <Field label="Status">
                   <SelectInput value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -205,7 +293,7 @@ export function TicketDetailPage() {
               </div>
               <p className="text-body-sm text-ink-muted">A reply without a status change marks the ticket "Awaiting customer".</p>
               {reply.error ? <ErrorBox error={reply.error} /> : null}
-              <Button onClick={send} loading={reply.isPending} disabled={!message.trim() && status === d.status && priority === d.priority} className="self-end">
+              <Button onClick={send} loading={reply.isPending} disabled={uploading || (!message.trim() && status === d.status && priority === d.priority)} className="self-end">
                 {message.trim() ? "Send reply" : "Update ticket"}
               </Button>
             </div>
@@ -221,9 +309,13 @@ export function TicketDetailPage() {
                 ["Due by", dateTime(d.sla.dueAt)],
                 ["Category", words(d.category)],
                 d.relatedReference ? ["About", d.relatedReference] : null,
+                ["Customer rating", d.rating?.score ? `${d.rating.score} / 5${d.rating.ratedAt ? ` · ${dateTime(d.rating.ratedAt)}` : ""}` : "Not rated"],
+                d.rating?.comment ? ["Rating comment", <span key="c" className="whitespace-pre-wrap [overflow-wrap:anywhere]">{d.rating.comment}</span>] : null,
+                ["Reopened", d.reopenCount ? `${d.reopenCount} time${d.reopenCount === 1 ? "" : "s"}` : "Never"],
               ]}
             />
           </Section>
+          <TicketTimeline d={d} />
           <Section title="Owner">
             <div className="text-body-lg text-ink-strong">{d.assignedTo ? <AdminName name={d.assignedTo.name} email={d.assignedTo.email} avatar={d.assignedTo.avatar} /> : "Nobody yet"}</div>
             <div className="mt-3 flex flex-col gap-2">
