@@ -23,3 +23,18 @@ export const serverStatus = {
 
 export const useServerStatus = () =>
   useSyncExternalStore(serverStatus.subscribe, serverStatus.get, serverStatus.get);
+
+/** The browser reports no connection at all (phone data off, Wi-Fi dropped). */
+export const isBrowserOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
+
+const subscribeOnline = (listener: () => void) => {
+  window.addEventListener("online", listener);
+  window.addEventListener("offline", listener);
+  return () => {
+    window.removeEventListener("online", listener);
+    window.removeEventListener("offline", listener);
+  };
+};
+
+/** True while the browser is offline; updates when the connection drops or comes back. */
+export const useOffline = () => useSyncExternalStore(subscribeOnline, isBrowserOffline, () => false);

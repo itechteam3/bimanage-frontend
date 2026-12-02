@@ -256,7 +256,9 @@ export const queryClient = new QueryClient({
       // The API client already retries GETs with backoff; don't stack retries.
       retry: (count, err) => !(err instanceof ApiError && err.status >= 400 && err.status < 500) && count < 1,
     },
-    mutations: { retry: false },
+    // Offline, a save fails straight away with "check your connection" (and the
+    // button comes back) instead of waiting silently and sending it later.
+    mutations: { retry: false, networkMode: "always" },
   },
 });
 

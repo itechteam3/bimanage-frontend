@@ -1,7 +1,7 @@
 import { env } from "@/config/env";
 import { tokenStore } from "@/lib/auth/tokenStore";
 import { apiEvents } from "./events";
-import { serverStatus } from "./serverStatus";
+import { isBrowserOffline, serverStatus } from "./serverStatus";
 
 /** Error shape for every failed API call. `data` is the backend's JSON body. */
 export class ApiError extends Error {
@@ -43,6 +43,8 @@ export interface RequestOptions {
 }
 
 const DEFAULT_TIMEOUT_MS = 30_000;
+/** File uploads: a 5 MB photo takes ~100 s on a slow 3G connection (~400 kbps up). */
+export const UPLOAD_TIMEOUT_MS = 180_000;
 /** Cold starts on Render's free plan take up to ~60 s. */
 const COLD_START_TIMEOUT_MS = 75_000;
 /** After this long without an answer, tell the user the server is waking. */
@@ -193,14 +195,16 @@ export async function api<T = unknown>(path: string, opts: RequestOptions = {}):
   };
   const url = buildUrl(path, opts.query);
   const idempotent = method === "GET";
-  const timeoutMs = opts.timeoutMs ?? (serverStatus.get() === "up" ? DEFAULT_TIMEOUT_MS : COLD_START_TIMEOUT_MS);
+  const timeoutMs = opts.timeoutMs ?? (isFormData ? UPLOAD_TIMEOUT_MS : serverStatus.get() === "up" ? DEFAULT_TIMEOUT_MS : COLD_START_TIMEOUT_MS);
 
   for (let i = 0; ; i++) {
     try {
       return await attempt<T>(url, init, opts, timeoutMs);
     } catch (err) {
+      // Offline, retrying can't help (and "waking the server" would be wrong): fail
+      // straight away so the page can show its offline message and Try again.
       const retryable =
-        err instanceof ApiError && (err.kind !== "http" || RETRYABLE_STATUS.has(err.status));
+        err instanceof ApiError && (err.kind !== "http" || RETRYABLE_STATUS.has(err.status)) && !(err.kind === "network" && isBrowserOffline());
       if (!idempotent || !retryable || i >= RETRY_DELAYS_MS.length) {
         if (err instanceof ApiError && err.kind !== "http") serverStatus.set("unreachable");
         throw err;

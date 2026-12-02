@@ -1,12 +1,15 @@
 import { IconCloudDown, IconWifiOff } from "@tabler/icons-react";
-import { useServerStatus } from "@/lib/api/serverStatus";
+import { useOffline, useServerStatus } from "@/lib/api/serverStatus";
 import { Spinner } from "@/components/ui";
 
 // Shown while the free Render backend wakes from sleep (up to ~1 minute), or
-// when it can't be reached at all. Announced politely to screen readers.
+// when it can't be reached at all, or when the device is offline. Announced
+// politely to screen readers.
 export function ServerWakeBanner() {
-  const status = useServerStatus();
-  if (status !== "waking" && status !== "unreachable") return null;
+  const server = useServerStatus();
+  const offline = useOffline();
+  const status = offline ? "offline" : server;
+  if (status !== "waking" && status !== "unreachable" && status !== "offline") return null;
   const waking = status === "waking";
   return (
     <div
@@ -18,11 +21,13 @@ export function ServerWakeBanner() {
         {waking ? <IconCloudDown className="size-icon" /> : <IconWifiOff className="size-icon" />}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-body-lg-medium text-ink-strong">{waking ? "Waking the server…" : "Can't reach BiManage"}</p>
+        <p className="text-body-lg-medium text-ink-strong">{waking ? "Waking the server…" : status === "offline" ? "You're offline" : "Can't reach BiManage"}</p>
         <p className="text-caption text-ink-muted">
           {waking
             ? "This can take up to a minute after a quiet period. We'll retry automatically."
-            : "Check your connection. Your changes haven't been sent."}
+            : status === "offline"
+              ? "Check your connection. We'll refresh this page when you're back online."
+              : "Check your connection. Your changes haven't been sent."}
         </p>
       </div>
       {waking && <Spinner className="text-ink-brand" />}
