@@ -31,6 +31,12 @@ describe("errorMessage — never technical", () => {
     expect(errorMessage(http(404, "Product not found"))).toMatch(/couldn't find that/);
     expect(errorMessage(new ApiError("x", 0, {}, "network"))).toBe(NETWORK_ERROR);
     expect(errorMessage(new ApiError("x", 429, { retryAfterSeconds: 120 }))).toBe("Too many attempts. Try again in 2 minutes.");
+    // A limit the server names keeps its own sentence (invoice sends per hour).
+    const sent = "You've sent a lot of invoices in the last hour. Please wait a little and try again.";
+    expect(errorMessage(new ApiError(sent, 429, { code: "INVOICE_SEND_LIMIT", retryAfterSeconds: 3600 }))).toBe(sent);
+    // Unnamed 429s, and named ones with technical text, still get the cooldown text.
+    expect(errorMessage(new ApiError("Request failed (429)", 429, { code: "X_LIMIT", retryAfterSeconds: 120 }))).toBe("Too many attempts. Try again in 2 minutes.");
+    expect(errorMessage(new ApiError("Request failed (429)", 429, { retryAfterSeconds: 60 }))).toBe("Too many attempts. Try again in 1 minute.");
   });
 
   it("lets a sentence written for people through, incl. a deliberate 503", () => {
