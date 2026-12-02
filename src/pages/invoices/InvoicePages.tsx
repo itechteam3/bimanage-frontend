@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { LoadMore } from "@/components/page/LoadMore";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { IconDownload, IconFileInvoice, IconMail, IconPlus, IconTrash } from "@tabler/icons-react";
+import { IconAlertTriangle, IconDownload, IconFileInvoice, IconMail, IconPlus, IconTrash } from "@tabler/icons-react";
 import { Button, ButtonLink, Dialog, EmptyState, Field, Status, TextArea, TextInput, ListSkeleton } from "@/components/ui";
 import { InfoStrip, IntroCard, PageTitle, Panel } from "@/components/page/Blocks";
 import { ErrorNote } from "@/components/feedback/ErrorNote";
@@ -593,6 +593,17 @@ const emailSchema = z.object({
 });
 type EmailValues = z.infer<typeof emailSchema>;
 
+/**
+ * Addresses (To and CC) that aren't the invoice's customer email (security
+ * review L22): shown as a warning before sending, so an invoice with your
+ * branding doesn't go to the wrong person by mistake.
+ */
+export function outsideAddresses(clientEmail: string | null | undefined, to: string, cc: string): string[] {
+  const client = (clientEmail ?? "").trim().toLowerCase();
+  const all = [to, ...cc.split(/[,;\s]+/)].map((e) => e.trim()).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
+  return [...new Set(all.filter((e) => e.toLowerCase() !== client))];
+}
+
 export function EmailInvoicePage() {
   const navigate = useNavigate();
   const inv = useRouteInvoice();
@@ -601,7 +612,8 @@ export function EmailInvoicePage() {
   const pdf = usePdfDownload();
   const [formError, setFormError] = useState<unknown>(null);
   const [unavailable, setUnavailable] = useState(false);
-  const { register, handleSubmit, reset, setError, formState } = useForm<EmailValues>({ resolver: zodResolver(emailSchema) });
+  const { register, handleSubmit, reset, setError, formState, control } = useForm<EmailValues>({ resolver: zodResolver(emailSchema) });
+  const [toNow = "", ccNow = ""] = useWatch({ control, name: ["to", "cc"] });
   const guard = useLeaveGuard(formState.isDirty && !formState.isSubmitSuccessful);
   // Same name the server uses: business profile name, else the account name.
   const { user } = useAuth();
@@ -615,6 +627,7 @@ export function EmailInvoicePage() {
 
   if (!inv.data) return inv.isLoading ? <Loading /> : <ErrorNote error={inv.error ?? true} fallback="We couldn't load this invoice." onRetry={() => void inv.refetch()} />;
   const i = inv.data;
+  const outside = outsideAddresses(i.clientEmail, toNow, ccNow);
 
   const onSubmit = handleSubmit(async (v) => {
     setFormError(null);
@@ -655,6 +668,20 @@ export function EmailInvoicePage() {
               <Field label="Attachment">
                 <TextInput value={`${i.invoiceNumber}.pdf · PDF`} readOnly disabled />
               </Field>
+              {outside.length > 0 && (
+                <div role="status" className="flex items-start gap-3 rounded-lg bg-surface-tint-warm px-4 py-3 text-body-sm text-ink-strong">
+                  <IconAlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  <p className="min-w-0 break-words">
+                    {i.clientEmail ? (
+                      <>
+                        <span className="font-semibold">{outside.join(", ")}</span> {outside.length === 1 ? "isn't" : "aren't"} {i.clientName}'s email on this invoice ({i.clientEmail}). Check the address before you send: the email carries your business's name and the invoice.
+                      </>
+                    ) : (
+                      <>This invoice has no customer email, so check the address before you send: the email carries your business's name and the invoice.</>
+                    )}
+                  </p>
+                </div>
+              )}
             </div>
             <p className="mt-4 text-body-sm text-ink-muted">
               {i.status === "draft" ? "Sending will update the invoice status from Draft to Sent." : `This invoice is ${invoiceBadge[i.status].label.toLowerCase()}; its status won't change.`}
