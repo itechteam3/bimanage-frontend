@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation, useMatches, useNavigate } from "react-router-dom";
 import { AppShell } from "./AppShell";
 import { PageTransition } from "./PageTransition";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useBusinessProfile, useOnboardingStatus, useUnreadCounts } from "@/lib/workspace/api";
 import { useNavState } from "@/lib/nav/useNavState";
-import { Spinner } from "@/components/ui";
+import { ListSkeleton, Spinner } from "@/components/ui";
 import { PhotoDialog } from "@/components/profile/PhotoDialog";
 import { useSubscription } from "@/lib/workspace/subscription";
 import { DisplayPreferences } from "@/lib/account/preferences";
@@ -71,7 +71,10 @@ export function WorkspaceLayout() {
       >
         <DisplayPreferences />
         <PageTransition>
-          <Outlet />
+          {/* Pages load as their own chunks: keep the shell while one loads. */}
+          <Suspense fallback={<ListSkeleton />}>
+            <Outlet />
+          </Suspense>
         </PageTransition>
         <PhotoDialog open={photoOpen} onClose={() => setPhotoOpen(false)} />
         {/* Workspace screens only: never the landing page, storefronts or /admin. */}

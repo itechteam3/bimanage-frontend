@@ -6,6 +6,7 @@ import { wakeServer } from "@/lib/api/client";
 import { reloadForNewVersion } from "@/lib/reloadOnce";
 import { applyCachedDisplay } from "@/lib/account/preferences";
 import { startScrollActivity } from "@/lib/ui/scrollActivity";
+import { preloadWhenIdle } from "@/lib/preload";
 
 // A page file missing after a deploy: load the new version (once) instead of failing.
 window.addEventListener("vite:preloadError", (event) => {
@@ -23,6 +24,9 @@ void wakeServer();
 
 // Error tracking, only when VITE_SENTRY_DSN is set (loaded after start-up).
 void import("@/lib/monitoring/sentry").then((m) => m.initMonitoring());
+
+// Once the first page has loaded: fetch the likely next page (sign-in or dashboard).
+preloadWhenIdle();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

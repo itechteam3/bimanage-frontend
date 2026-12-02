@@ -61,7 +61,8 @@ const renderAt = (path: string, state?: unknown) => {
   );
   return router;
 };
-const type = (label: RegExp, value: string) => userEvent.type(screen.getByLabelText(label), value);
+// Pages load as their own chunks: wait for the field.
+const type = async (label: RegExp, value: string) => userEvent.type(await screen.findByLabelText(label), value);
 
 describe("sign in (01.01 / 01.08)", () => {
   it("signs in, stores the session and opens the workspace", async () => {
