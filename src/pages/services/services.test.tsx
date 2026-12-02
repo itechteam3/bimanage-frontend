@@ -294,3 +294,27 @@ describe("request tracking", () => {
     expect(await screen.findByText("No closed requests")).toBeInTheDocument();
   });
 });
+
+describe("who sees service requests (security review L12)", () => {
+  it("a teammate doesn't see requests or the My requests link, and isn't fetched", async () => {
+    fb.handlers["GET /settings/my-role"] = () => [200, { role: "staff", permissions: {}, businessId: "u0" }];
+    renderApp("/start-a-business");
+    expect(await screen.findByRole("heading", { name: "Business Launch Hub" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("link", { name: "My requests" })).not.toBeInTheDocument());
+    expect(screen.queryByRole("region", { name: "Your service requests" })).not.toBeInTheDocument();
+    expect(fb.calls.some((c) => c.key === "GET /services/requests")).toBe(false);
+  });
+
+  it("a teammate opening a request link gets a friendly note", async () => {
+    fb.handlers["GET /settings/my-role"] = () => [200, { role: "manager", permissions: {}, businessId: "u0" }];
+    renderApp("/services/requests/r1");
+    expect(await screen.findByText(/Only the business owner or an admin can see service requests/)).toBeInTheDocument();
+    expect(fb.calls.some((c) => c.key === "GET /services/requests/r1")).toBe(false);
+  });
+
+  it("a team admin sees them", async () => {
+    fb.handlers["GET /settings/my-role"] = () => [200, { role: "admin", permissions: {}, businessId: "u0" }];
+    renderApp("/start-a-business");
+    expect(await screen.findByRole("link", { name: "My requests" })).toBeInTheDocument();
+  });
+});

@@ -59,6 +59,32 @@ function useIsOwner() {
   return !workspace || workspace.role === "owner";
 }
 
+/**
+ * Requests can hold domain registrant details and quotes: only the owner and
+ * team admins see them (the API enforces this too; security review L12).
+ */
+function useCanSeeRequests() {
+  const { workspace } = useAuth();
+  return !workspace || workspace.role === "owner" || workspace.role === "admin";
+}
+
+/** What other teammates see on a request page. */
+function RequestsHidden() {
+  return (
+    <div className="flex flex-col gap-6">
+      <Header crumbs={[["My requests"]]} title="Service requests" lead="Requests to the BiManage team can include domain owner details and quotes." action={<ButtonLink to={HUB}>Back to hub</ButtonLink>} />
+      <p role="status" className="rounded-xl bg-surface-tint-blue px-4 py-3 text-body-sm text-ink-strong">
+        Only the business owner or an admin can see service requests. Ask them for an update.
+      </p>
+    </div>
+  );
+}
+
+/** "My requests" in a page header, for those who can see requests. */
+function MyRequestsLink() {
+  return useCanSeeRequests() ? <ButtonLink to="/services/requests">My requests</ButtonLink> : null;
+}
+
 /** In-page crumb, title, lead and the main action (Figma page header). */
 function Header({ crumbs, title, lead, action }: { crumbs?: Array<[string, string?]>; title: string; lead: ReactNode; action?: ReactNode }) {
   const trail: Array<[string, string?]> = [["Workspace", "/dashboard"], ["Start a Business", HUB], ...(crumbs ?? [])];
@@ -154,8 +180,10 @@ const StatusPill = ({ status, label }: { status: ServiceStatus; label: string })
 
 /** "Your service requests": the latest requests (of one type), or an empty box. */
 function RequestsStrip({ title, body, type, emptyTitle, emptyBody }: { title: string; body: string; type?: ServiceType; emptyTitle: string; emptyBody: string }) {
-  const list = useMyServiceRequests();
+  const canSee = useCanSeeRequests();
+  const list = useMyServiceRequests("", canSee);
   const rows = (list.data?.requests ?? []).filter((r) => !type || r.serviceType === type).slice(0, 3);
+  if (!canSee) return null;
   return (
     <section aria-label={title} className="flex flex-col gap-4 rounded-2xl border border-line-card bg-surface-card p-5 shadow-card md:flex-row md:items-start md:justify-between">
       <div className="min-w-0 md:max-w-[60%]">
@@ -201,7 +229,7 @@ export function LaunchHubPage() {
   const cacOpen = cac ? cac.available : true;
   return (
     <div className="flex flex-col gap-8">
-      <Header title="Business Launch Hub" lead="Get practical support to start, organise and grow your business." action={<ButtonLink to="/services/requests">My requests</ButtonLink>} />
+      <Header title="Business Launch Hub" lead="Get practical support to start, organise and grow your business." action={<MyRequestsLink />} />
       <Hero
         eyebrow="BiManage team · Business services"
         title="Build your business with the right support"
@@ -258,7 +286,7 @@ export function CacOverviewPage() {
   const start = (type?: CacEntityType) => (open ? `${HUB}/cac/request${type ? `?type=${type}` : ""}` : undefined);
   return (
     <div className="flex flex-col gap-8">
-      <Header crumbs={[["CAC Registration"]]} title="CAC registration assistance" lead="Get guided support with registering your business through CAC." action={<ButtonLink to="/services/requests">My requests</ButtonLink>} />
+      <Header crumbs={[["CAC Registration"]]} title="CAC registration assistance" lead="Get guided support with registering your business through CAC." action={<MyRequestsLink />} />
       {catalog.isPending ? (
         <ListSkeleton rows={2} />
       ) : (
@@ -310,7 +338,7 @@ export function DomainOverviewPage() {
   const start = (kind: DomainKind) => `${HUB}/domain/request?kind=${kind}`;
   return (
     <div className="flex flex-col gap-8">
-      <Header crumbs={[["Custom Domain Assistance"]]} title="Custom domain assistance" lead="Get help choosing, registering or connecting a domain for your business." action={<ButtonLink to="/services/requests">My requests</ButtonLink>} />
+      <Header crumbs={[["Custom Domain Assistance"]]} title="Custom domain assistance" lead="Get help choosing, registering or connecting a domain for your business." action={<MyRequestsLink />} />
       <Hero
         eyebrow="BiManage team · Manual domain service"
         title="Give your business a domain of its own"
@@ -825,6 +853,9 @@ function StatusCard({ r, title, body, actions, note }: { r: ServiceRequestView; 
 }
 
 export function RequestSubmittedPage() {
+  return useCanSeeRequests() ? <RequestSubmitted /> : <RequestsHidden />;
+}
+function RequestSubmitted() {
   const { id = "" } = useParams();
   const req = useServiceRequest(id);
   const catalog = useServiceCatalog();
@@ -863,6 +894,9 @@ const FILTERS: Array<[string, string]> = [
 ];
 
 export function MyRequestsPage() {
+  return useCanSeeRequests() ? <MyRequests /> : <RequestsHidden />;
+}
+function MyRequests() {
   const [params, setParams] = useSearchParams();
   const filter = params.has("status") ? params.get("status") ?? "" : "open";
   const list = useMyServiceRequests(filter);
@@ -1229,6 +1263,9 @@ function PaymentBanner({ checking, result }: { checking: boolean; result: { stat
 }
 
 export function RequestTrackingPage() {
+  return useCanSeeRequests() ? <RequestTracking /> : <RequestsHidden />;
+}
+function RequestTracking() {
   const { id = "" } = useParams();
   const owner = useIsOwner();
   const req = useServiceRequest(id);

@@ -193,8 +193,9 @@ export const serviceKeys = {
 
 export const useServiceCatalog = () => useQuery({ queryKey: serviceKeys.catalog, queryFn: () => api<Catalog>("/services/catalog"), staleTime: 5 * 60_000 });
 
-export const useMyServiceRequests = (status = "") =>
+export const useMyServiceRequests = (status = "", enabled = true) =>
   useQuery({
+    enabled,
     queryKey: serviceKeys.list(status),
     queryFn: () => api<{ requests: ServiceRequestRow[]; total: number; page: number; totalPages: number }>("/services/requests", { query: { ...(status ? { status } : {}), limit: 50 } }),
     placeholderData: keepPreviousData,
