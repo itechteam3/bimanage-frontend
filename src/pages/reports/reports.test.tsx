@@ -189,7 +189,7 @@ describe("14.03 inventory and 14.04 invoices", () => {
 });
 
 describe("15.01 social media", () => {
-  it("teases on every plan, with a disabled preview, and joins and leaves the list", async () => {
+  it("shows the coming-soon page on every plan, and joins and leaves the list", async () => {
     fb.handlers["GET /subscriptions/current"] = () => [200, { plan: "freemium", status: "active", features: {} }];
     let joined = false;
     fb.handlers["GET /social/waitlist"] = () => [200, { joined, channels: joined ? ["instagram"] : [], joinedAt: null, availableChannels: ["facebook", "instagram", "tiktok", "x", "linkedin", "whatsapp"] }];
@@ -197,11 +197,10 @@ describe("15.01 social media", () => {
     fb.handlers["DELETE /social/waitlist"] = () => ((joined = false), [200, { joined: false }]);
     const user = userEvent.setup();
     renderApp("/social");
-    expect(await screen.findByRole("heading", { name: "Social media scheduling" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /schedule post \(coming soon\)/i })).toBeDisabled();
-    expect(screen.getByLabelText("Caption")).toBeDisabled();
-    expect(screen.getByText("Connect accounts")).toBeInTheDocument();
-    expect(screen.getByText("Monitor outcomes")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Social media automation" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "What to expect" })).toBeInTheDocument();
+    for (const t of ["Content calendar", "Publishing workflow", "Performance insights"]) expect(screen.getByRole("heading", { name: t })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /schedule post/i })).not.toBeInTheDocument();
 
     await user.click(await screen.findByLabelText("Instagram"));
     await user.click(screen.getByRole("button", { name: "Notify me" }));
@@ -211,5 +210,13 @@ describe("15.01 social media", () => {
     await user.click(screen.getByRole("button", { name: "Leave the list" }));
     expect(await screen.findByRole("button", { name: "Notify me" })).toBeInTheDocument();
     expect(fb.calls.some((c) => c.key === "DELETE /social/waitlist")).toBe(true);
+  });
+
+  it("future features links to international sourcing and social media, with no dates", async () => {
+    renderApp("/future-features");
+    expect(await screen.findByRole("heading", { name: "Future features" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /learn more about international manufacturer hub/i })).toHaveAttribute("href", "/source/international");
+    expect(screen.getByRole("link", { name: /learn more about social media automation/i })).toHaveAttribute("href", "/social");
+    expect(document.body.textContent).not.toMatch(/20\d\d|Q[1-4]/);
   });
 });

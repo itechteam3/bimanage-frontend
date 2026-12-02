@@ -74,6 +74,7 @@ const SalesLedgerPage = reports("SalesLedgerPage");
 const InventoryReportPage = reports("InventoryReportPage");
 const InvoiceReportPage = reports("InvoiceReportPage");
 const SocialPage = lazy(() => import("@/pages/social/SocialPage").then((m) => ({ default: m.SocialPage })));
+const FutureFeaturesPage = lazy(() => import("@/pages/future/FutureFeaturesPage").then((m) => ({ default: m.FutureFeaturesPage })));
 // Inventory screens load as one chunk on first visit.
 const inventory = (name: keyof typeof import("@/pages/inventory")) => lazy(() => import("@/pages/inventory").then((m) => ({ default: m[name] })));
 const InventoryOverviewPage = inventory("InventoryOverviewPage");
@@ -476,6 +477,8 @@ export const routes = [
               { path: "/settings/*", element: <Navigate to="/settings" replace /> },
               // Coming soon on every plan (decision D5)
               { path: "/social", element: <SocialPage />, handle: { section: "Social media" } },
+              // Static coming-soon hub under More (Figma "Future features")
+              { path: "/future-features", element: <FutureFeaturesPage />, handle: { section: "Future features", back: back("/more", SCREENS.more) } },
             ],
           },
           // Online store (Figma 08.01–08.10). Freemium has the store "view only":

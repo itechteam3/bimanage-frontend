@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { IconBellRinging, IconCheck } from "@tabler/icons-react";
-import { Button, Field, SelectInput, Spinner, Status, TextArea, TextInput } from "@/components/ui";
-import { IntroCard, PageTitle, Panel, TipList } from "@/components/page/Blocks";
+import { Button, Spinner } from "@/components/ui";
+import { Panel } from "@/components/page/Blocks";
+import { ComingSoonCards, ComingSoonHeader, ComingSoonHero, type ExpectCard } from "@/components/page/ComingSoon";
 import { ErrorNote } from "@/components/feedback/ErrorNote";
 import { SOCIAL_CHANNELS, longDate, useJoinWaitlist, useLeaveWaitlist, useSocialWaitlist } from "@/lib/account/api";
 import { cn } from "@/lib/cn";
 
-// 15.01 Social media scheduling: coming soon on every plan (decision D5).
-// The planner is a disabled preview; "Notify me" joins the launch list.
+// Social media automation (Figma "Future Features / Social Media Automation"):
+// coming soon on every plan (decision D5). The cards are illustrative
+// previews; "Notify me" joins the launch list (GET/POST/DELETE /social/waitlist).
 
 function NotifyMe() {
   const list = useSocialWaitlist();
@@ -35,11 +37,11 @@ function NotifyMe() {
       {data?.joined ? (
         <p role="status" className="flex flex-wrap items-center gap-2 text-body-lg text-ink-strong">
           <IconCheck aria-hidden="true" className="size-5 text-success" />
-          You're on the list. We'll email you when scheduling is ready.
+          You're on the list. We'll email you when social media automation is ready.
           {data.joinedAt && <span className="text-body-sm text-ink-muted">Joined {longDate(data.joinedAt)}.</span>}
         </p>
       ) : (
-        <p className="text-body-sm text-ink-secondary">Get an email the day social media scheduling opens. Tell us which channels you use, if you like.</p>
+        <p className="text-body-sm text-ink-secondary">Get an email the day social media automation opens. Tell us which channels you use, if you like.</p>
       )}
       <fieldset>
         <legend className="text-field-label uppercase text-ink-secondary">Channels you use (optional)</legend>
@@ -67,57 +69,69 @@ function NotifyMe() {
   );
 }
 
+const DAYS: Array<[string, string]> = [
+  ["Mon", "1"],
+  ["Tue", "2"],
+  ["Wed", "1"],
+  ["Thu", "1"],
+  ["Fri", "1"],
+];
+
+function CalendarPreview() {
+  return (
+    <div className="rounded-xl border border-line-card bg-surface-card p-3">
+      <p className="text-caption uppercase text-ink-muted">
+        <span className="font-semibold text-ink-brand">Content calendar</span> &nbsp;This week
+      </p>
+      <ul className="mt-2 grid grid-cols-5 gap-1.5">
+        {DAYS.map(([d, n]) => (
+          <li key={d} className={d === "Tue" ? "rounded-md bg-surface-tint-blue p-1.5 text-caption text-ink-brand" : "rounded-md bg-surface-pale p-1.5 text-caption text-ink-strong"}>
+            <span className="block uppercase text-ink-muted">{d}</span>
+            {n}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-2 flex items-start justify-between gap-2 rounded-md bg-surface-pale p-2 text-caption">
+        <span className="min-w-0">
+          <span className="block text-ink-strong">Product spotlight</span>
+          <span className="text-ink-muted">Instagram • 10:30 AM</span>
+        </span>
+        <span className="shrink-0 font-semibold uppercase text-success-ink">Scheduled</span>
+      </div>
+    </div>
+  );
+}
+
+const CARDS: ExpectCard[] = [
+  {
+    title: "Content calendar",
+    body: "Plan upcoming posts and keep campaigns organised.",
+    preview: { label: "Weekly content plan", rows: [["Mon • Product story", "Draft"], ["Wed • Customer tip", "Review"], ["Fri • Brand update", "Planned"]] },
+  },
+  {
+    title: "Publishing workflow",
+    body: "Prepare content and manage scheduled publishing across supported channels.",
+    preview: { label: "Publishing queue", rows: [["Instagram • 10:30", "Planned"], ["Facebook • 14:00", "Review"], ["LinkedIn • 16:00", "Draft"]] },
+  },
+  {
+    title: "Performance insights",
+    body: "Review engagement and content results across connected accounts.",
+    preview: { label: "Content performance", rows: [["Reach", "Example"], ["Engagement", "Example"], ["Top post", "Product story"]] },
+  },
+];
+
 export function SocialPage() {
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle>Social media scheduling</PageTitle>
-      <IntroCard eyebrow="Coming soon / Meta platform approval" title="A calmer way to plan your business content.">
-        Scheduling to connected Facebook and Instagram accounts is planned. Publishing isn't available yet.
-      </IntroCard>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <Panel title="Content planner preview" subtitle="A look at how you'll draft posts. These fields aren't active yet.">
-            <fieldset disabled aria-label="Scheduling preview (not available yet)" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 md:gap-x-10">
-              <Field label="Channel">
-                <SelectInput defaultValue="">
-                  <option value="">Facebook or Instagram (planned)</option>
-                </SelectInput>
-              </Field>
-              <Field label="Media">
-                <TextInput placeholder="Choose image or video" readOnly />
-              </Field>
-              <Field label="Caption" className="md:col-span-2">
-                <TextArea rows={3} placeholder="Write your post here" />
-              </Field>
-              <Field label="Date">
-                <TextInput type="date" />
-              </Field>
-              <Field label="Time">
-                <TextInput type="time" />
-              </Field>
-            </fieldset>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <Button disabled>Schedule post (coming soon)</Button>
-              <Status tone="neutral">Coming soon</Status>
-            </div>
-          </Panel>
-          <Panel title="Notify me">
-            <NotifyMe />
-          </Panel>
-        </div>
-        <div className="flex min-w-0 flex-col gap-5">
-          <TipList
-            title="What's planned"
-            tips={[
-              { title: "Connect accounts", body: "Connect eligible Facebook and Instagram profiles." },
-              { title: "Prepare your posts", body: "Write captions and attach images or videos." },
-              { title: "Pick a schedule", body: "Choose when posts should go out." },
-              { title: "Monitor outcomes", body: "See which posts are queued, sent or didn't go out." },
-            ]}
-          />
-          <p className="text-body-sm text-ink-muted">Switching this on depends on approval from Meta. Every plan can join the list.</p>
-        </div>
-      </div>
+      <ComingSoonHeader title="Social media automation" intro="A future set of tools for planning and managing social content." />
+      <ComingSoonHero title="Plan your brand's social activity in one place." preview={<CalendarPreview />}>
+        A future workspace for organising content, planning publishing schedules and reviewing social performance. Channel connections and publishing will be introduced only when available.
+      </ComingSoonHero>
+      <ComingSoonCards heading="What to expect" cards={CARDS} />
+      <Panel title="Notify me">
+        <NotifyMe />
+      </Panel>
+      <p className="text-body-sm text-ink-muted">Advanced social automation is planned for a later release. Every plan can join the list.</p>
     </div>
   );
 }

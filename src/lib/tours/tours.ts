@@ -281,6 +281,29 @@ export const TOURS: Tour[] = [
     ],
   },
   {
+    id: "social-media",
+    paths: ["/social"],
+    name: "Social media automation",
+    version: 1,
+    steps: [
+      { title: "Coming soon", body: "Social media automation is planned for a later release. Nothing is posted from BiManage yet." },
+      { target: { heading: "What to expect" }, title: "What's planned", body: "A content calendar, a publishing queue and performance insights, all in one place." },
+      { target: { heading: "Notify me" }, title: "Get told first", body: "Join the list and we'll email you the day it opens. Pick the channels you use if you like." },
+      HELP,
+    ],
+  },
+  {
+    id: "future-features",
+    paths: ["/future-features"],
+    name: "Future features",
+    version: 1,
+    steps: [
+      { title: "What's next", body: "Planned BiManage experiences live here. Timing is announced when plans are confirmed." },
+      { target: { heading: "Upcoming experiences" }, title: "Take a look", body: "Open a card to see what's planned and register your interest." },
+      HELP,
+    ],
+  },
+  {
     id: "international-sourcing",
     paths: ["/source/international"],
     name: "International sourcing",
