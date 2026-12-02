@@ -278,6 +278,7 @@ function RootLayout() {
       <ServerWakeBanner />
       <UpgradeDialog />
       <VersionBanner />
+      <SigningOutOverlay />
       {/* Back (browser, phone or ours) returns to the same scroll position. */}
       <ScrollRestoration />
       <Suspense fallback={<Loading />}>
@@ -289,6 +290,7 @@ function RootLayout() {
 
 const guest = (el: React.ReactNode) => <GuestOnly>{el}</GuestOnly>;
 
+import { SigningOutOverlay } from "@/lib/auth/signingOut";
 import { RouteErrorPage } from "@/components/feedback/RouteErrorPage";
 
 const authed = (el: React.ReactNode) => <RequireAuth>{el}</RequireAuth>;

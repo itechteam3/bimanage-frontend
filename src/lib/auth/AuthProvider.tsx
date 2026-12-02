@@ -1,3 +1,4 @@
+import { signOutWithFeedback } from "./signingOut";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { tokenStore } from "./tokenStore";
@@ -103,14 +104,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [load, clear, enterClosing]
   );
 
-  const signOut = useCallback(async () => {
-    try {
-      await authApi.logout(); // blacklists the token on the server
-    } catch {
-      /* signing out locally is what matters */
-    }
-    clear("signed-out");
-  }, [clear]);
+  // Shows "Logging you out…" at once; the server call (which blacklists the
+  // token) gets a few seconds, then this device signs out regardless.
+  const signOut = useCallback(
+    () => signOutWithFeedback(() => authApi.logout(), () => clear("signed-out")),
+    [clear]
+  );
 
   const refresh = useCallback(async () => {
     const token = tokenStore.get();
