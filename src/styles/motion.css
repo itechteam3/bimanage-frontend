@@ -110,6 +110,10 @@
     animation: motion-shake var(--motion-slow) var(--ease-out);
   }
   /* Messages that report a result (success / error notes) and toasts. */
+  /* Full-screen "Logging you out…" overlay: fades in quickly. */
+  html:not(.reduce-motion) .motion-overlay {
+    animation: motion-fade-in var(--motion-fast) var(--ease-out);
+  }
   html:not(.reduce-motion) .motion-note {
     animation: motion-rise var(--motion-base) var(--ease-out);
   }
