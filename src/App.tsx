@@ -12,28 +12,52 @@ import { UpgradeDialog } from "@/components/feedback/UpgradeDialog";
 import { VersionBanner } from "@/components/feedback/VersionBanner";
 import { RealtimeProvider } from "@/lib/realtime/RealtimeProvider";
 import { ListSkeleton, Spinner } from "@/components/ui";
-import { NotFoundPage } from "@/pages/NotFoundPage";
-import { SignInPage } from "@/pages/auth/SignInPage";
-import { RegisterPage } from "@/pages/auth/RegisterPage";
-import { VerifyEmailPage } from "@/pages/auth/VerifyEmailPage";
-import { ForgotPasswordPage, NewPasswordPage, PasswordChangedPage, ResetCodePage } from "@/pages/auth/RecoveryPages";
-import { OAuthCallbackPage } from "@/pages/auth/OAuthCallbackPage";
-import { InviteAcceptPage } from "@/pages/auth/InviteAcceptPage";
-import { WorkspaceLayout } from "@/components/layout/WorkspaceLayout";
 import { useRouteMeta } from "@/lib/seo/meta";
-import { DashboardPage } from "@/pages/app/DashboardPage";
-import { MorePage } from "@/pages/app/MorePage";
 import { CUSTOMERS_FEATURE } from "@/config/customers";
-import { PathPage } from "@/pages/onboarding/PathPage";
-import { BothChannelsPage, ChannelsExplainedPage, ChooseChannelsPage } from "@/pages/onboarding/ChannelPages";
-import { CheckoutPage, PackagesPage, PaymentStatusPage } from "@/pages/onboarding/PackagePages";
-import { BusinessIdentityPage, ChecklistPage, TrialStartedPage } from "@/pages/onboarding/SetupPages";
 import { FeatureGate } from "@/lib/workspace/subscription";
 import type { Feature } from "@/config/plans";
-import { ProfilePage } from "@/pages/settings/ProfilePage";
-import { AccountClosedPage, AccountClosingPage, SessionExpiredPage } from "@/pages/account/AccountPages";
-import { UnsubscribePage } from "@/pages/account/UnsubscribePage";
 import { StartRedirect } from "@/lib/account/preferences";
+import { chunks, named, preloadForStart } from "@/lib/preload";
+
+// Every page is its own chunk (loaded when first opened), so the first load
+// only downloads the app frame. lib/preload.ts fetches the likely next pages
+// (sign-in, dashboard) early.
+const NotFoundPage = named(() => import("@/pages/NotFoundPage"), "NotFoundPage");
+const SignInPage = named(chunks.signIn, "SignInPage");
+const RegisterPage = named(() => import("@/pages/auth/RegisterPage"), "RegisterPage");
+const VerifyEmailPage = named(() => import("@/pages/auth/VerifyEmailPage"), "VerifyEmailPage");
+const recovery = () => import("@/pages/auth/RecoveryPages");
+const ForgotPasswordPage = named(recovery, "ForgotPasswordPage");
+const NewPasswordPage = named(recovery, "NewPasswordPage");
+const PasswordChangedPage = named(recovery, "PasswordChangedPage");
+const ResetCodePage = named(recovery, "ResetCodePage");
+const OAuthCallbackPage = named(() => import("@/pages/auth/OAuthCallbackPage"), "OAuthCallbackPage");
+const InviteAcceptPage = named(() => import("@/pages/auth/InviteAcceptPage"), "InviteAcceptPage");
+const WorkspaceLayout = named(chunks.workspace, "WorkspaceLayout");
+const DashboardPage = named(chunks.dashboard, "DashboardPage");
+const MorePage = named(() => import("@/pages/app/MorePage"), "MorePage");
+const PathPage = named(() => import("@/pages/onboarding/PathPage"), "PathPage");
+const channelPages = () => import("@/pages/onboarding/ChannelPages");
+const BothChannelsPage = named(channelPages, "BothChannelsPage");
+const ChannelsExplainedPage = named(channelPages, "ChannelsExplainedPage");
+const ChooseChannelsPage = named(channelPages, "ChooseChannelsPage");
+const packagePages = () => import("@/pages/onboarding/PackagePages");
+const CheckoutPage = named(packagePages, "CheckoutPage");
+const PackagesPage = named(packagePages, "PackagesPage");
+const PaymentStatusPage = named(packagePages, "PaymentStatusPage");
+const setupPages = () => import("@/pages/onboarding/SetupPages");
+const BusinessIdentityPage = named(setupPages, "BusinessIdentityPage");
+const ChecklistPage = named(setupPages, "ChecklistPage");
+const TrialStartedPage = named(setupPages, "TrialStartedPage");
+const ProfilePage = named(() => import("@/pages/settings/ProfilePage"), "ProfilePage");
+const accountPages = () => import("@/pages/account/AccountPages");
+const AccountClosedPage = named(accountPages, "AccountClosedPage");
+const AccountClosingPage = named(accountPages, "AccountClosingPage");
+const SessionExpiredPage = named(accountPages, "SessionExpiredPage");
+const UnsubscribePage = named(() => import("@/pages/account/UnsubscribePage"), "UnsubscribePage");
+
+// Start fetching the pages this address needs, in parallel with the app frame.
+preloadForStart();
 
 // Public landing page (signed-out "/") and newsletter links: their own chunks.
 const LandingPage = lazy(() => import("@/pages/landing/LandingPage"));
