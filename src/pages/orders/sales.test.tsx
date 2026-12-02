@@ -221,7 +221,7 @@ describe("invoices (05.03 / 05.06 / 05.10 / 05.11 / 05.13)", () => {
     await user.type(screen.getByLabelText(/^cc/i), "boss@else.com");
     expect(await screen.findByText(/Check the address before you send/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /send invoice to customer/i }));
-    expect(await screen.findByText(/Too many attempts/)).toBeInTheDocument();
+    expect(await screen.findByText(/sent a lot of invoices in the last hour/)).toBeInTheDocument(); // the server's own limit message (#127)
   });
 
   it("email: success goes to the sent screen", async () => {
