@@ -24,7 +24,10 @@ export interface ChannelDashboard {
   byChannel: { retail: DashKpis; wholesale: DashKpis };
   series: Array<{ date: string; retail: number; wholesale: number }>;
   recentOrders: Array<{ id: string; ref: string | null; name: string | null; channel: "retail" | "wholesale"; total: number; status: string; link: string; at: string }>;
-  wholesale: { bulkOrders: number; tradeBuyers: number; quotesAwaitingApproval: number | null; overdueTradeInvoices: number | null };
+  /** Paid retail orders not yet sent (current, not range-limited). Missing on older servers. */
+  retail?: { awaitingFulfilment: number | null };
+  /** repeatBuyers: 2+ paid orders in the range; overdueTradeInvoices: unpaid and past due (current). */
+  wholesale: { bulkOrders: number; tradeBuyers: number; repeatBuyers?: number | null; quotesAwaitingApproval: number | null; overdueTradeInvoices: number | null };
   inventory: { totalProducts: number; stockValue: number; lowStock: number; outOfStock: number };
   sellingChannels: SellingChannels | null;
   generatedAt: string;

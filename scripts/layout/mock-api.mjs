@@ -343,7 +343,8 @@ function channelDashboard(channel = "all") {
   return {
     channel, range: { from: days[0], to: days[29] }, kpis, previous: k(Math.round(kpis.revenue * 0.92), kpis.orders), change: { revenue: populated ? 8.4 : null, orders: null },
     byChannel: { retail, wholesale }, series, recentOrders: orders,
-    wholesale: { bulkOrders: wholesale.orders, tradeBuyers: populated ? 12 : 0, quotesAwaitingApproval: null, overdueTradeInvoices: null },
+    retail: { awaitingFulfilment: populated ? 12 : 0 },
+    wholesale: { bulkOrders: wholesale.orders, tradeBuyers: populated ? 12 : 0, repeatBuyers: populated ? 4 : 0, quotesAwaitingApproval: null, overdueTradeInvoices: populated ? 2 : 0 },
     inventory: { totalProducts: populated ? 124 : 0, stockValue: populated ? 31000000 : 0, lowStock: populated ? 4 : 0, outOfStock: populated ? 1 : 0 },
     sellingChannels: { retail: { status: "active" }, wholesale: { status: "active" }, mode: "both", chosen: true }, generatedAt: "2026-11-28T10:00:00Z",
   };
