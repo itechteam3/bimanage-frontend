@@ -49,7 +49,7 @@ export interface FeliSource {
   generatedAt: string;
   link?: string | null;
 }
-export type FeliArea = "sales" | "inventory" | "orders" | "customers" | "wallet" | "bisupplynet" | "wholesale";
+export type FeliArea = "sales" | "inventory" | "orders" | "customers" | "wallet" | "bisupplynet" | "wholesale" | "invoices" | "projects" | "team";
 export interface FeliDataAreas {
   used: string[];
   blocked: Array<{ area: string; label: string; reason: "switched_off" | "no_permission" | "error" | string }>;
