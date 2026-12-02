@@ -1,3 +1,4 @@
+import { signOutWithFeedback } from "@/lib/auth/signingOut";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation, useMatches, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -96,16 +97,16 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 function useSignOut() {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  return async () => {
-    try {
-      await adminApi("/admin/logout", { method: "POST" });
-    } catch {
-      /* signed out here either way */
-    }
-    adminSession.clear("signed-out");
-    qc.removeQueries({ queryKey: ["admin"] });
-    navigate("/admin/login", { replace: true });
-  };
+  // Same "Logging you out…" overlay as the app; signed out here either way.
+  return () =>
+    signOutWithFeedback(
+      () => adminApi("/admin/logout", { method: "POST" }),
+      () => {
+        adminSession.clear("signed-out");
+        qc.removeQueries({ queryKey: ["admin"] });
+        navigate("/admin/login", { replace: true });
+      }
+    );
 }
 
 function ProfileBlock({ onNavigate }: { onNavigate?: () => void }) {

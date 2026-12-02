@@ -1,5 +1,6 @@
-import { Link } from "react-router-dom";
-import { IconChevronRight, IconLock } from "@tabler/icons-react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "@/lib/auth/AuthProvider";
+import { IconChevronRight, IconLock, IconLogout } from "@tabler/icons-react";
 import { PageTitle } from "@/components/page/Blocks";
 import { MORE_MENU } from "@/config/navigation";
 import { useNavState } from "@/lib/nav/useNavState";
@@ -11,6 +12,8 @@ import { useNavState } from "@/lib/nav/useNavState";
 // too, so this is just the same list).
 export function MorePage() {
   const navState = useNavState();
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
   return (
     <div className="flex flex-col gap-6">
       <PageTitle>More</PageTitle>
@@ -53,6 +56,14 @@ export function MorePage() {
           </section>
         );
       })}
+      {/* Phones and tablets have no sidebar, so sign out lives here too. */}
+      <button
+        type="button"
+        onClick={() => void signOut().then(() => navigate("/login", { replace: true }))}
+        className="flex min-h-12 items-center gap-3 self-start rounded-lg border border-line-card bg-surface-card px-4 py-3 text-body-lg font-medium text-danger shadow-card hover:bg-danger-bg lg:hidden"
+      >
+        <IconLogout aria-hidden="true" className="size-icon" /> Log out
+      </button>
     </div>
   );
 }
