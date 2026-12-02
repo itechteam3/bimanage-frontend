@@ -93,6 +93,21 @@ describe("what FELI can see", () => {
     expect(await screen.findByText("FELI's data settings are saved.")).toBeInTheDocument();
   });
 
+  it("open invoices, project names and the team list have their own switches (security review L18)", async () => {
+    const user = userEvent.setup();
+    const extra = [
+      { key: "invoices", label: "Invoices", description: "Open invoices: number, client name, total and status.", enabled: true, allowedForYou: true, active: true, reason: null },
+      { key: "projects", label: "Projects", description: "Names of active projects.", enabled: true, allowedForYou: true, active: true, reason: null },
+      { key: "team", label: "Team", description: "Your team members' names and roles.", enabled: true, allowedForYou: true, active: true, reason: null },
+    ];
+    fb.handlers["GET /feli/data-access"] = () => [200, { areas: [...AREAS, ...extra], canEdit: true, contactDetailsShared: false, updatedAt: null }];
+    fb.handlers["PUT /feli/data-access"] = () => [200, { message: "FELI's data settings are saved.", areas: [...AREAS, ...extra], canEdit: true, contactDetailsShared: false, updatedAt: null }];
+    renderApp("/feli/data-access");
+    for (const name of ["Invoices", "Projects", "Team"]) await user.click(await screen.findByRole("switch", { name: `Let FELI use ${name}` }));
+    await user.click(screen.getByRole("button", { name: "Save data settings" }));
+    await waitFor(() => expect(last("PUT /feli/data-access")?.body).toEqual({ areas: { invoices: false, projects: false, team: false } }));
+  });
+
   it("a team member sees what applies to them, without switches", async () => {
     fb.handlers["GET /feli/data-access"] = () => [200, { areas: [{ ...AREAS[1], allowedForYou: false, active: false, reason: "no_permission" }, AREAS[0]], canEdit: false, contactDetailsShared: false, updatedAt: null }];
     renderApp("/feli/data-access");
