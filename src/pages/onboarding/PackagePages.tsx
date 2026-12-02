@@ -1,39 +1,22 @@
 import { TEST_PAYMENT_REFUSED } from "@/components/feedback/TestPaymentBadge";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { IconCheck, IconArrowRight, IconAlertTriangle } from "@tabler/icons-react";
+import { IconArrowRight, IconAlertTriangle } from "@tabler/icons-react";
 import { Button, ButtonLink, Spinner, buttonClasses } from "@/components/ui";
 import { DetailRows, InfoStrip, IntroCard, PageTitle, Panel, PriceBox, Stepper, TipList } from "@/components/page/Blocks";
 import { AuthNote } from "@/components/layout/AuthLayout";
 import { PayTermsNote } from "@/components/legal/PayTermsNote";
-import { isPaymentsUnavailable, PAYMENTS_COMING_SOON, startCheckout, useStartupPackages, verifyPayment, keys, type PaymentState, type StartupPackage } from "@/lib/workspace/api";
+import { isPaymentsUnavailable, PAYMENTS_COMING_SOON, startCheckout, useStartupPackages, verifyPayment, keys, type PaymentState } from "@/lib/workspace/api";
 import { naira } from "@/lib/format";
 import { browser } from "@/lib/store/api";
 import { friendlyText, errorMessage } from "@/lib/api/errorMessage";
 import { SUPPORT_EMAIL } from "@/config/links";
 import { useQueryClient } from "@tanstack/react-query";
-import { cn } from "@/lib/cn";
+import { ErrorNote } from "@/components/feedback/ErrorNote";
+import { PackageIncludes, StartupPackageGrid } from "@/components/packages/StartupPackages";
 
 // Startup packages: 07.12 list → 07.13/07.02 review & pay → Paystack →
 // 07.03 processing / 07.04 success / 07.05 unsuccessful.
-
-const DETAILS: Record<StartupPackage["id"], { eyebrow: string; features: string[]; tone: string }> = {
-  starter: {
-    eyebrow: "The essentials",
-    tone: "bg-surface-pale",
-    features: ["Core business features", "Inventory and orders", "Task and project tracking", "Business dashboard access", "30 days of package access"],
-  },
-  standard: {
-    eyebrow: "Full feature set",
-    tone: "bg-kpi-revenue-bg",
-    features: ["Full feature set for 30 days", "Inventory, sales and projects", "Invoicing and analytics", "Online store and BiSupplyNet", "30 days of package access"],
-  },
-  premium: {
-    eyebrow: "Full FELI & store",
-    tone: "bg-surface-pale",
-    features: ["Everything in Standard", "Premium store template", "Full FELI actions", "Access across business modules", "30 days of package access"],
-  },
-};
 
 const LAST_REF = "bimanage.lastPaymentRef";
 const rememberRef = (ref: string) => {
@@ -68,40 +51,24 @@ export function PackagesPage() {
         Pick a 30-day startup package to prepare your first products, orders and online store.
       </IntroCard>
       {packages.isLoading && <Loading />}
-      {packages.error && <AuthNote tone="danger">{errorMessage(packages.error)}</AuthNote>}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3">
-        {packages.data?.map((p) => {
-          const d = DETAILS[p.id];
-          return (
-            <section key={p.id} className="flex flex-col rounded-2xl border border-line-card bg-surface-card p-5 shadow-card">
-              <p className={cn("rounded-sm px-2 py-1.5 text-caption font-semibold uppercase text-ink-brand", d.tone)}>{d.eyebrow}</p>
-              <h2 className="mt-3 text-title-sm text-ink-strong">{p.name}</h2>
-              <p className="mt-4 text-title-md text-ink-brand">{naira(p.amount)}</p>
-              <p className="mt-1 text-body-sm text-ink-muted">{p.tagline}</p>
-              <p className="mt-5 border-b border-line-card pb-2 text-caption font-medium uppercase text-ink-muted">Included with this package</p>
-              <ul className="mt-4 flex flex-1 flex-col gap-4">
-                {d.features.map((f) => (
-                  <li key={f} className="flex items-center gap-3 text-body-sm text-ink-strong">
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-success-bg text-success">
-                      <IconCheck aria-hidden="true" className="size-3.5" stroke={3} />
-                    </span>
-                    {f}
-                  </li>
-                ))}
-              </ul>
-              <ButtonLink to={`/onboarding/packages/${p.id}`} fullWidth className="mt-6">
-                Review {p.name} package
-              </ButtonLink>
-            </section>
-          );
-        })}
-      </div>
+      <ErrorNote error={packages.error} fallback="We couldn't load the startup packages right now." onRetry={() => void packages.refetch()} />
+      {packages.data && (
+        <StartupPackageGrid
+          packages={packages.data}
+          heading="h2"
+          action={(p) => (
+            <ButtonLink to={`/onboarding/packages/${p.id}`} fullWidth>
+              Review {p.name} package
+            </ButtonLink>
+          )}
+        />
+      )}
       <Panel tone="pale" title="Getting started, step by step">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-3">
           {[
             ["Choose a package", "Review the features and one-time price before proceeding to checkout."],
             ["Set up your business", "Follow the seven-step onboarding tracker: profile, logo, products, orders and online store."],
-            ["What happens next", "The startup package provides 30-day access. A subscription is needed to continue afterward."],
+            ["After 30 days", packages.data?.[0]?.afterExpiry?.summary ?? "The package ends after 30 days. Choose a plan to keep paid features."],
           ].map(([t, b], i) => (
             <div key={t} className="rounded-xl bg-surface-card p-4">
               <p className="text-caption font-semibold uppercase text-ink-brand">
@@ -165,12 +132,13 @@ export function CheckoutPage() {
             <PriceBox label="One-time package price" value={naira(pkg.amount)} />
             <DetailRows
               rows={[
-                ["Package", `${pkg.name} · ${pkg.summary.toLowerCase()}`],
+                ["Package", `${pkg.name} startup package`],
                 ["Duration", `${pkg.days} days of access`],
                 ["Payment", "Single package payment via Paystack"],
-                ["After access", "Select a subscription to continue"],
+                ["After access", pkg.afterExpiry ? `Moves to ${pkg.afterExpiry.planName} unless you have a paid plan` : "Choose a plan to keep paid features"],
               ]}
             />
+            <PackageIncludes pkg={pkg} />
             {error && <AuthNote tone="danger">{error}</AuthNote>}
             {comingSoon ? (
               <>
@@ -193,7 +161,7 @@ export function CheckoutPage() {
         <TipList
           title="Before you continue"
           tips={[
-            { title: "Know what you are buying", body: `${pkg.name} includes ${pkg.summary.toLowerCase()} for ${pkg.days} days.` },
+            { title: "Know what you are buying", body: `Open "What's included" to see every feature ${pkg.name} unlocks for ${pkg.days} days.` },
             { title: "Keep your payment reference", body: "You can use it when checking a payment issue." },
             { title: "Return for verification", body: "Access begins only after confirmed payment." },
           ]}

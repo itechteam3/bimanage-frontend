@@ -1,16 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { tokenStore } from "@/lib/auth/tokenStore";
 import { serverStatus } from "@/lib/api/serverStatus";
 import { EMPTY_DASHBOARD, ME, installFakeBackend, renderApp, type FakeBackend } from "@/test/fakeBackend";
 import { LEGAL_LAST_UPDATED } from "@/config/legal";
+import { STARTUP_PACKAGES_FIXTURE } from "@/test/fixtures/startupPackages";
 
-const PACKAGES = [
-  { id: "starter", name: "Starter", amount: 199999, currency: "NGN", tagline: "For businesses finding their feet", summary: "Core business features", days: 30 },
-  { id: "standard", name: "Standard", amount: 299999, currency: "NGN", tagline: "For teams ready to grow", summary: "Full feature set", days: 30 },
-  { id: "premium", name: "Premium", amount: 499999, currency: "NGN", tagline: "For advanced business operations", summary: "Everything", days: 30 },
-];
+const PACKAGES = STARTUP_PACKAGES_FIXTURE;
 
 let fb: FakeBackend;
 beforeEach(() => {
@@ -86,8 +83,14 @@ describe("paths", () => {
     const router = renderApp("/onboarding");
     await userEvent.click(await screen.findByRole("button", { name: /explore startup packages/i }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/onboarding/packages"));
-    expect(await screen.findByText("₦299,999")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("link", { name: /review standard package/i }));
+    const standard = await screen.findByRole("region", { name: "Standard package" });
+    expect(within(standard).getByText("₦299,999")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /compare all features/i })).toBeInTheDocument();
+    await userEvent.click(within(standard).getByRole("link", { name: /review standard package/i }));
+    // The review page lists every feature too, from the API.
+    await userEvent.click(await screen.findByRole("button", { name: /what's included/i }));
+    expect(screen.getByText("Buy from wholesalers on BiSupplyNet")).toBeInTheDocument();
+    expect(screen.getByText(/moves to Freemium unless you have a paid plan/i)).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms");
     await userEvent.click(await screen.findByRole("button", { name: /pay ₦299,999 with paystack/i }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://checkout.paystack.com/xyz"));
