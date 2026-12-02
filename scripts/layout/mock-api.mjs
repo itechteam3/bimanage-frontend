@@ -365,6 +365,33 @@ http.createServer((req, res) => {
   if (path === "/__mode/normal") long = false;
   if (path.startsWith("/__mode/")) { res.writeHead(200, cors); return res.end(JSON.stringify({ long, populated })); }
   if (key === "GET /api/tours") { res.writeHead(tours ? 200 : 404, cors); return res.end(JSON.stringify(tours ? { tours: {} } : { message: "no fixture" })); }
+  // GET /api/bootstrap (backend perf/bootstrap): every start-up piece in one
+  // answer, each exactly what its own route below returns, or { error }.
+  if (key === "GET /api/bootstrap") {
+    if (!req.headers.authorization) { res.writeHead(401, cors); return res.end(JSON.stringify({ message: "Not authorized" })); }
+    const one = (path, q = new URLSearchParams()) => {
+      const k = `GET /api${path}`;
+      if (k === "GET /api/tours") return tours ? { tours: {} } : { error: { message: "no fixture", status: 404 } };
+      let b = k === "GET /api/dashboard" ? channelDashboard(q.get("channel")) : wholesaleRoute(k, req.headers.authorization) ?? feliRoute(k) ?? routes[k];
+      if (b && overlayRename) b = overlayRename(b);
+      if (b && long) b = stretch(b);
+      return b ?? { error: { message: `no fixture for ${k}`, status: 404 } };
+    };
+    const PIECES = { me: "/auth/me", workspace: "/settings/my-role", subscription: "/subscriptions/current", onboarding: "/onboarding/status", steps: "/onboarding/steps", businessProfile: "/business-profile", preferences: "/profile/preferences", tours: "/tours", notificationsUnread: "/notifications/unread-count", messagesUnread: "/messages/unread-count", sellingChannels: "/selling-channels" };
+    const body = Object.fromEntries(Object.entries(PIECES).map(([k, path]) => [k, one(path)]));
+    const wanted = qs.get("channel") ?? "auto";
+    if (wanted !== "none") {
+      const ch = body.sellingChannels?.channels;
+      const both = ch && ch.retail.status !== "available" && ch.wholesale.status !== "available";
+      const auto = !ch ? "all" : both ? "all" : ch.wholesale.status !== "available" && ch.retail.status === "available" ? "wholesale" : "retail";
+      body.dashboard = one("/dashboard", new URLSearchParams({ channel: ["all", "retail", "wholesale"].includes(wanted) ? wanted : auto }));
+      // Like the backend: the range asked for, else the last 30 days (Lagos dates). The figures stay the fixture's.
+      const lagos = (t) => new Date(t + 3600_000).toISOString().slice(0, 10);
+      if (body.dashboard.range) body.dashboard = { ...body.dashboard, range: { from: qs.get("from") ?? lagos(Date.now() - 29 * 86400_000), to: qs.get("to") ?? lagos(Date.now()) } };
+    }
+    res.writeHead(200, { ...cors, "Cache-Control": "private, no-store" });
+    return res.end(JSON.stringify(body));
+  }
   // The marketing overlay renames the shop slug; the portal fixture answers for either.
   const ws = wholesaleRoute(overlayRename ? key.replace("/adunnifashion/", "/elijahapparel/") : key, req.headers.authorization);
   let body = key === "GET /api/dashboard" ? (qs.has("channel") ? channelDashboard(qs.get("channel")) : routes.__dashboard ?? dashboard()) : ws ?? feliRoute(key) ?? routes[key];

@@ -1,6 +1,7 @@
 import { lazy, type ComponentType } from "react";
 import { tokenStore } from "@/lib/auth/tokenStore";
 import { DASHBOARD_PATHS, PUBLIC_PATHS } from "@/lib/preloadPaths";
+import { startBootstrap } from "@/lib/auth/bootstrap";
 
 // Route-based code splitting: every page is its own chunk. This file holds the
 // chunks people most often need next, so they can be fetched before they are
@@ -31,12 +32,14 @@ const off = () => import.meta.env.MODE === "test" || typeof window === "undefine
 
 /**
  * At start-up: a signed-in address (e.g. /dashboard opened directly) fetches
- * the app frame and its page alongside the session check, instead of one after
- * the other. (index.html's route-preload script, see vite.config.ts, has
+ * the app frame, its page and the start-up data (lib/auth/bootstrap.ts) all at
+ * once, instead of one after the other. (index.html's route-preload script, see vite.config.ts, has
  * already asked for the same files; this also brings their styles.)
  */
 export function preloadForStart(path = window.location.pathname) {
   if (off() || !signedIn() || PUBLIC_PATHS.test(path)) return;
+  // The start-up data (GET /bootstrap), alongside the page files.
+  startBootstrap(tokenStore.get()!, path);
   if (DASHBOARD_PATHS.test(path)) fetchEarly(chunks.workspace, chunks.dashboard);
   else fetchEarly(chunks.workspace);
 }

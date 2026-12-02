@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import type { OutputChunk } from "rollup";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -35,13 +35,16 @@ const versionFile = (version: string): Plugin => ({
 // signed in, the dashboard on /dashboard, or the sign-in page on /login. The
 // public landing page gets nothing extra. External file, not inline, for the
 // CSP. Without it the browser still finds every file, just later.
+// Signed in, it also starts GET /api/bootstrap (the start-up data,
+// lib/auth/bootstrap.ts) at the same moment, so the request overlaps the
+// app's own download instead of waiting for it. The app picks it up from window.__bmBoot.
 const PAGE_CHUNKS = {
   workspace: "src/components/layout/WorkspaceLayout.tsx",
   dashboard: "src/pages/app/DashboardPage.tsx",
   signIn: "src/pages/auth/SignInPage.tsx",
 } as const;
 
-const routePreload = (): Plugin => ({
+const routePreload = (apiBase: string): Plugin => ({
   name: "bimanage-route-preload",
   apply: "build",
   enforce: "post",
@@ -74,8 +77,12 @@ const routePreload = (): Plugin => ({
     }
     const source =
       `(function(){try{var p=location.pathname,t=localStorage.getItem(${JSON.stringify(SESSION_KEY)}),f=${JSON.stringify(files)},l=f.start;` +
-      `if(t&&!${PUBLIC_PATHS}.test(p)){l=l.concat(f.workspace);if(${DASHBOARD_PATHS}.test(p))l=l.concat(f.dashboard)}else if(!t&&${SIGN_IN_PATHS}.test(p))l=l.concat(f.signIn);` +
-      `var go=function(){l.forEach(function(h){var e=document.createElement("link");e.rel="modulepreload";e.crossOrigin="";e.href=h;document.head.appendChild(e)})},` +
+      `var b=null;if(t&&!${PUBLIC_PATHS}.test(p)){l=l.concat(f.workspace);var d=${DASHBOARD_PATHS}.test(p);if(d)l=l.concat(f.dashboard);` +
+      (apiBase
+        ? `if(window.fetch)b=function(){window.__bmBoot={t:t,p:fetch(${JSON.stringify(apiBase + "/bootstrap?channel=")}+(d?"auto":"none"),{headers:{Accept:"application/json",Authorization:"Bearer "+t}}).then(function(r){return r.ok?r.json().then(function(j){return{status:r.status,body:j}}):{status:r.status,body:null}}).catch(function(){return null})}};`
+        : "") +
+      `}else if(!t&&${SIGN_IN_PATHS}.test(p))l=l.concat(f.signIn);` +
+      `var go=function(){if(b){b();b=null}l.forEach(function(h){var e=document.createElement("link");e.rel="modulepreload";e.crossOrigin="";e.href=h;document.head.appendChild(e)})},` +
       `s=document.querySelector('link[rel="stylesheet"]');if(s&&!s.sheet){s.addEventListener("load",go);s.addEventListener("error",go)}else go()}catch(e){}})();\n`;
     const ref = this.emitFile({ type: "asset", name: "route-preload.js", source });
     const tag = `<script async src="${base}${this.getFileName(ref)}"></script>`;
@@ -83,11 +90,12 @@ const routePreload = (): Plugin => ({
   },
 });
 
-export default defineConfig(({ command }) => {
+export default defineConfig(({ command, mode }) => {
   const version = command === "build" ? buildVersion : "dev";
+  const apiBase = (loadEnv(mode, process.cwd(), "VITE_").VITE_API_BASE_URL ?? "").replace(/\/+$/, "");
   return {
     base,
-    plugins: [react(), tailwindcss(), versionFile(version), routePreload()],
+    plugins: [react(), tailwindcss(), versionFile(version), routePreload(apiBase)],
     define: { __APP_VERSION__: JSON.stringify(version) },
     resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
     server: { port: 5173, strictPort: true },
